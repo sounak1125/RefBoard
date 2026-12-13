@@ -1,19 +1,28 @@
 {
-  "headline": "Smooth boards after Remove object",
-  "summary": "The board no longer slows down after you remove an object, draw on a photo, or zoom into a big one.",
+  "headline": "Trace palette colors to the image",
+  "summary": "Extract palette now marks each color's spot on the image, and Compare puts Reset where you need it.",
   "sections": {
-    "new": [],
-    "improved": [],
-    "fixed": [
+    "new": [
       {
-        "title": "No lag after Remove object",
-        "description": "Panning and zooming stay smooth while the tool is open and after Apply.",
-        "details": "Before, the edited photo was drawn at full size every frame, so the board stayed slow until you reopened it."
+        "title": "Palette guide",
+        "description": "Numbered markers show where each color came from. Click a color to copy its hex code.",
+        "where": "Selection bar, with one image selected",
+        "details": "Hover a color in the guide to light up its spot on the image. Esc hides the guide, and the same button or the right-click menu brings it back. Deleting the swatches keeps the guide.",
+        "badge": "palette-guide"
+      }
+    ],
+    "improved": [
+      {
+        "title": "Truer palette colors",
+        "description": "Picks the subject's colors over a plain backdrop, each from a real spot in the image.",
+        "details": "Before, a swatch could be an average of several areas, a color that appears nowhere in the image. The swatch row now matches the image's width."
       },
       {
-        "title": "No lag after drawing or zooming in",
-        "description": "Drawing on a big photo, or zooming into one and back out, no longer slows the board."
+        "title": "Compare: Reset where you need it",
+        "description": "Reset shows under the image once you move B, and keeps your zoom and wipe.",
+        "details": "The info strip under Wipe, Onion and Difference is gone. Reset nudge keeps the zoom, the wipe position and the onion opacity, and stays on screen while you zoom or pan."
       }
-    ]
+    ],
+    "fixed": []
   }
 }
