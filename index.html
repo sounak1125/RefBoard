@@ -2392,24 +2392,16 @@ body.board-active.titlebar-revealed:not(.split-active) #compareBar{ top:calc(var
 }
 .cmp-seg button:hover{ color:var(--txt); }
 .cmp-seg button.on{ background:var(--surface-3); color:var(--txt); box-shadow:0 1px 0 rgba(255,255,255,.06) inset; }
-#compareBar button:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
+#compareView button:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
 .cmp-opacity{ display:none; align-items:center; gap:8px; padding:0 6px 0 10px; color:var(--mut); font-size:12px; }
 #compareView.mode-onion .cmp-opacity{ display:flex; }
 .cmp-opacity input{ width:110px; accent-color:var(--acc); }
 .cmp-opacity output{ min-width:34px; text-align:right; color:var(--txt); font-variant-numeric:tabular-nums; }
 #compareBar .cmp-done{ padding:6px 16px; margin-left:2px; color:var(--acc-contrast); }
-/* A pill of its own, so it stays legible when a zoomed image runs under it. */
-#compareInfo{
-  position:absolute; left:50%; bottom:8px; transform:translateX(-50%);
-  display:flex; align-items:center; gap:10px; max-width:calc(100% - 32px);
-  padding:4px 12px; border-radius:9px; background:var(--panel); border:1px solid var(--line);
-  color:var(--mut); font-size:12.5px; white-space:nowrap;
-}
-#compareInfo:has(#cmpReset:not([hidden])){ padding-right:4px; }
-#compareInfo span{ overflow:hidden; text-overflow:ellipsis; }
 #cmpReset{
+  position:absolute; transform:translateX(-50%);
   border:1px solid var(--line); background:var(--surface-2); color:var(--txt);
-  border-radius:7px; padding:3px 10px; font:inherit; font-size:12px; cursor:pointer;
+  border-radius:9px; padding:6px 12px; font:inherit; font-size:12.5px; white-space:nowrap; cursor:pointer;
 }
 #cmpReset:hover{ background:var(--surface-3); }
 #cmpReset[hidden]{ display:none; }
@@ -4056,7 +4048,7 @@ try {
     <button type="button" class="btn primary cmp-done" id="cmpDone">Done</button>
   </div>
   <div id="compareLoading">Loading full resolution…</div>
-  <div id="compareInfo"><span id="cmpInfoText"></span><button type="button" id="cmpReset" hidden>Reset nudge</button></div>
+  <button type="button" id="cmpReset" hidden>Reset nudge</button>
 </div>
 <div id="ctxmenu"></div>
 <div id="ctxSub"></div>
@@ -9422,6 +9414,7 @@ $('#fillApply').addEventListener('click', () => void applyFill());
    scripts/compare-geometry.js. */
 const CompareGeo = window.CompareGeometry;
 const compareView = $('#compareView');
+const compareReset = $('#cmpReset');
 const compareCanvas = $('#compareCanvas');
 const compareCtx = compareCanvas.getContext('2d');
 const COMPARE_MODES = ['wipe', 'onion', 'difference'];
@@ -9526,11 +9519,6 @@ function compareBoardStillValid(s) {
   return true;
 }
 
-const compareSigned = v => {
-  const r = Math.round(v * 100) / 100;
-  return r < 0 ? `−${-r}` : `${r}`;
-};
-
 function syncCompareUi() {
   const s = compareSession;
   if (!s) return;
@@ -9549,17 +9537,10 @@ function syncCompareUi() {
   if (Number(slider.value) !== pct) slider.value = String(pct);
   $('#cmpOpacityVal').textContent = `${pct}%`;
   compareView.classList.toggle('loading', s.loading);
-  const fit = CompareGeo.fitB(compareFrameOf(s), compareBSize(s));
-  $('#cmpInfoText').textContent = CompareGeo.infoText({
-    a: compareFrameOf(s), b: compareBSize(s), sameShape: fit.sameShape, mode: s.mode,
-  });
-  const reset = $('#cmpReset');
-  const nudged = CompareGeo.isNudged(s.nudge);
-  reset.hidden = !nudged;
-  reset.textContent = nudged ? `Reset nudge (${compareSigned(s.nudge.x)}, ${compareSigned(s.nudge.y)})` : 'Reset nudge';
+  compareReset.hidden = !CompareGeo.isNudged(s.nudge);
 }
 
-/** The part of the stage a fitted view fills: under the bar, over the info line. */
+/** Keep the fit stable when Reset nudge appears below the image. */
 function compareStageBox(w, h) {
   const view = compareView.getBoundingClientRect();
   const bar = $('#compareBar').getBoundingClientRect();
@@ -9713,6 +9694,18 @@ function drawCompareWipeChrome(g, s, frame, split) {
   s.handle = { x: x / dpr, y: cy / dpr };
 }
 
+// Follow the visible frame, keeping Reset reachable when zoomed or panned.
+function positionCompareReset(s, frame) {
+  const { view: v, stage } = s;
+  const left = clamp(v.tx, 0, stage.w);
+  const right = clamp(v.tx + frame.w * v.s, 0, stage.w);
+  const bottom = v.ty + frame.h * v.s;
+  const inset = compareReset.offsetWidth / 2 + 8;
+  const maxTop = stage.h - compareReset.offsetHeight - 8;
+  compareReset.style.left = `${clamp((left + right) / 2, inset, stage.w - inset)}px`;
+  compareReset.style.top = `${clamp(bottom + 12, s.box.y, maxTop)}px`;
+}
+
 function drawCompare(s) {
   const g = compareCtx;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -9725,6 +9718,7 @@ function drawCompare(s) {
   const A = s.a, B = s.b, v = s.view, dpr = s.dpr;
   if (!A.im.bitmap || !B.im.bitmap) return false;
   const frame = compareFrameOf(s);
+  if (!compareReset.hidden) positionCompareReset(s, frame);
   const frameRect = { x: 0, y: 0, w: frame.w, h: frame.h };
   const bRect = CompareGeo.placeB(frame, compareBSize(s), s.nudge);
   const overlap = CompareGeo.intersect(frameRect, bRect);
@@ -9812,9 +9806,10 @@ function setCompareNudge(nudge) {
   const s = compareSession;
   if (!s) return;
   if (nudge.x === s.nudge.x && nudge.y === s.nudge.y) return;
+  const wasNudged = CompareGeo.isNudged(s.nudge);
   s.nudge = { x: nudge.x, y: nudge.y };
   s.dirty = true;
-  syncCompareUi();
+  if (wasNudged !== CompareGeo.isNudged(s.nudge)) syncCompareUi();
 }
 
 function swapCompare() {
@@ -9954,7 +9949,7 @@ compareView.addEventListener('wheel', e => {
 
 $('#cmpSwap').addEventListener('click', swapCompare);
 $('#cmpDone').addEventListener('click', closeCompare);
-$('#cmpReset').addEventListener('click', () => setCompareNudge({ x: 0, y: 0 }));
+compareReset.addEventListener('click', () => setCompareNudge({ x: 0, y: 0 }));
 for (const btn of document.querySelectorAll('#cmpModes button')) {
   btn.addEventListener('click', () => setCompareMode(btn.dataset.mode));
 }
@@ -9988,8 +9983,8 @@ window.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   // The opacity slider keeps its own arrow keys while it has focus.
   if (e.target?.id === 'cmpOpacity' && /^(arrow|home$|end$|page)/.test(k)) return;
-  // Keyboard users can still press a focused bar button and move between them.
-  if (k === 'tab' || ((k === 'enter' || k === ' ') && e.target?.closest?.('#compareBar button'))) return;
+  // Keyboard users can still activate Compare buttons and move between them.
+  if (k === 'tab' || ((k === 'enter' || k === ' ') && e.target?.closest?.('#compareView button'))) return;
   e.preventDefault();
   if (k === 'escape') { closeCompare(); return; }
   if (e.code === 'Space') { s.space = true; compareCursor(s, -1e6, -1e6); return; }
