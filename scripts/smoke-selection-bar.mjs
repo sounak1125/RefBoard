@@ -10,7 +10,7 @@
  *       height, and the menu closes on Esc, on an outside click and after a pick;
  *   (c) the Line up buttons are dimmed for one row and on for two;
  *   (d) the groups and separators sit in that order, the bar is no wider than
- *       before, and a single image still gets its old bar.
+ *       before, and a single image gets a separate Extract palette button.
  * It also times updateSelBar for small, large and very large selections.
  *
  * Set REFBOARD_SMOKE_SHOT_DIR to save two crops of the bar: one with five
@@ -266,8 +266,8 @@ try {
     'sep', 'sDel',
   ], 'five images: Arrange, Line up rows and Match size, each behind a separator');
   assert.ok(multiBar.width <= 600, `the bar must be no wider than before (about 595 px), got ${multiBar.width}`);
-  assert.deepEqual(singleBar.seq, ['selcount', 'sCopy', 'sDup', 'sOrig', 'sDragOut', 'sTags', 'sFill', 'sep', 'sDel'],
-    'a single image keeps its old bar');
+  assert.deepEqual(singleBar.seq, ['selcount', 'sCopy', 'sDup', 'sOrig', 'sDragOut', 'sTags', 'sFill', 'sep', 'sPalette', 'sep', 'sDel'],
+    'a single image shows Extract palette between separators');
 
   assert.deepEqual(oneRow.map(b => b.disabled), ['true', 'true', 'true'], 'one row dims the Line up buttons');
   assert.ok(oneRow.every(b => b.tip === 'Line up rows: select two or more rows'), `a dimmed button says why, got ${JSON.stringify(oneRow)}`);
