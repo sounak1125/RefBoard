@@ -2317,6 +2317,27 @@ body.board-active #whatsNewNotice{ display:none; }
   .wn-more-chev{ transition:none; }
 }
 
+/* ---------- palette sources ---------- */
+#paletteGuide{
+  position:fixed; left:50%; bottom:46px; transform:translateX(-50%);
+  max-width:calc(var(--split-left, 100vw) - 24px); color:var(--txt);
+}
+#paletteGuide[hidden], body:not(.board-active) #paletteGuide{ display:none; }
+#paletteGuide:not([hidden]) ~ #toast{ bottom:104px; }
+#paletteGuideClose{ flex:none; }
+#paletteSources{ display:flex; flex-wrap:wrap; justify-content:center; gap:2px; }
+.palette-source{
+  display:flex; align-items:center; gap:6px; padding:5px 7px;
+  border:0; border-radius:9px; background:transparent; color:inherit;
+  font:12px Consolas,monospace; cursor:pointer;
+}
+.palette-source span{
+  width:24px; height:24px; border-radius:50%; font:600 12px/24px "Segoe UI",sans-serif;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35), 0 0 0 1px rgba(0,0,0,.24);
+}
+.palette-source:is(:hover,:focus-visible){ background:var(--surface-3); }
+#paletteGuide button:focus-visible{ outline:2px solid var(--acc); }
+
 /* ---------- toast ---------- */
 #toast{
   position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(8px);
@@ -3475,6 +3496,7 @@ body.split-active.split-animating.board-active:not(.pane-secondary) #board{
   top:var(--split-board-top, 0px);
 }
 body.split-active:not(.pane-secondary) #selbar,
+body.split-active:not(.pane-secondary) #paletteGuide,
 body.split-active:not(.pane-secondary) #toast,
 body.split-active:not(.pane-secondary) #saveToast{
   left:calc(var(--split-left, 100vw) / 2);
@@ -3862,6 +3884,16 @@ try {
   <button class="tb sel-one-image-only" id="sFill" data-tip="Remove object  (content-aware fill)" aria-label="Remove an object with content-aware fill" data-badge="remove-object">
     <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="10" cy="13" rx="7" ry="5" stroke-dasharray="2.6 2.4"/><path d="M6.5 17.6 5 21"/><path d="M18.5 2.5v4.5M16.25 4.75h4.5"/></svg>
   </button>
+  <span class="sep sel-one-image-only"></span>
+  <button type="button" class="tb sel-one-image-only" id="sPalette" data-tip="Extract palette" aria-label="Extract palette">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2.5a9.5 9.5 0 1 0 0 19c1.8 0 2.6-1.8 1.7-3.1a2.4 2.4 0 0 1 2-3.8h1.7c2.5 0 4.1-1.7 4.1-4.1 0-4.5-4.4-8-9.5-8Z"/>
+      <g fill="currentColor" stroke="none">
+        <circle cx="6.5" cy="12.7" r="1.45"/><circle cx="8.5" cy="8" r="1.45"/>
+        <circle cx="13.3" cy="6.8" r="1.45"/><circle cx="17.3" cy="10" r="1.45"/>
+      </g>
+    </svg>
+  </button>
   <button class="tb sel-two-images-only" id="sCompare" data-tip="Compare" aria-label="Compare the two selected images" data-badge="compare">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 2.5v19"/><path d="m8.5 10-2 2 2 2M15.5 10l2 2-2 2"/></svg>
   </button>
@@ -4023,6 +4055,13 @@ try {
   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg>
 </button>
 <div id="splitDivider" aria-hidden="true"></div>
+<div id="paletteGuide" class="pill" role="group" aria-label="Palette sources" hidden>
+  <div id="paletteSources"></div>
+  <div class="sep"></div>
+  <button type="button" id="paletteGuideClose" class="tb" title="Close palette guide (Esc)" aria-label="Close palette guide">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</div>
 <div id="toast"></div>
 <div id="fillBar" class="pill" role="status" aria-live="polite">
   <span class="fill-status" id="fillStatus"></span>
@@ -4623,6 +4662,7 @@ import { planWhatsNew } from './scripts/whats-new-view.mjs';
 import { createImageResidencyController } from './scripts/image-residency.mjs';
 import { createImageResizePool } from './scripts/image-resize-pool.mjs';
 import { drawGridDots } from './scripts/grid-dots.mjs';
+import { paletteSamples } from './scripts/palette.mjs';
 import { createItemIndex } from './scripts/item-index.mjs';
 import { createSpatialIndex } from './scripts/spatial-index.mjs';
 import { createBoardHistory, snapshotBoard, applyDelta } from './scripts/board-history.mjs';
@@ -6219,6 +6259,7 @@ function normalizeItem(it) {
       fontSize, scale,
       bold: !!it.bold, italic: !!it.italic, underline: !!it.underline,
       textAlign: ['left', 'center', 'right'].includes(it.textAlign) ? it.textAlign : 'left',
+      ...(typeof it.paletteSourceId === 'string' ? { paletteSourceId: it.paletteSourceId } : {}),
       groupId: it.groupId || null,
       tags: normalizeTags(it.tags),
     };
@@ -8006,6 +8047,7 @@ function reconcileNoteBoxesInItems(items) {
 }
 
 function resetLiveSessionToBlank() {
+  closePaletteGuide();
   closeImageRecordBitmaps(images);
   images.clear();
   state.items = [];
@@ -12851,6 +12893,10 @@ function noteHugSize(it) {
 
 function ensureNoteBoxFitsText(it) {
   const hug = noteHugSize(it);
+  // A palette note intentionally has space around its label. Keep the
+  // saved square when opening a board, including older extracted palettes.
+  if (it.w === it.h && it.textAlign === 'center' && it.text === it.color &&
+      /^#[0-9a-f]{6}$/i.test(it.text) && it.w >= hug.w && it.h >= hug.h) return false;
   if (Math.abs(it.w - hug.w) < 0.5 && Math.abs(it.h - hug.h) < 0.5) return false;
   fitNoteToText(it, true);
   return true;
@@ -14604,6 +14650,7 @@ function applyTargetView(v) {
 
 async function prepareBoardOpen(opts = {}) {
   closeCompare();
+  closePaletteGuide();
   const v = computeOpenTargetView(opts);
   if (v) applyTargetView(v);
   const board = $('#board');
@@ -14644,6 +14691,7 @@ async function transitionToBoard(opts = {}) {
 
 async function transitionToLanding() {
   closeCompare();
+  closePaletteGuide();
   onLanding = true;
   publishBoardSession(false);
   setToolbarRevealed(false);
@@ -18077,13 +18125,14 @@ function drawNoteCheckbox(g, cx, cy, box, checked, color) {
   g.restore();
 }
 
-function drawNoteText(g, text, x, y, maxW, lineH, maxLines, underline, size, innerH, textAlign, textColor, pinTop = false, it = null) {
+function drawNoteText(g, text, x, y, maxW, lineH, maxLines, underline, size, innerH, textAlign, textColor, it = null) {
   const alignIt = it || { textAlign: textAlign || 'left' };
   const linkColor = '#5aa2ff';
   const { lines, gutter } = layoutNoteLines(g, text, it);
   const shown = lines.slice(0, maxLines);
   const blockH = shown.length * lineH;
-  const y0 = pinTop ? y : y + Math.max(0, ((innerH == null ? blockH : innerH) - blockH) / 2);
+  // Resize freezes the line count, but the text stays centred in the current box.
+  const y0 = y + Math.max(0, (innerH - blockH) / 2);
   // Metrics at the on-screen glyph size so the baseline matches the editor's
   // CSS strut at any zoom (see noteTextVertMetrics).
   const screenPx = it ? noteEffSize(it) * (state.view.s || 1) : size;
@@ -18638,8 +18687,7 @@ function drawBoardItem(g, it, opts = {}) {
       const cs = tcm.coordScale;
       g.scale(cs, cs);
       drawNoteText(g, it.text, (-hw + pad.x) / cs, (-hh + pad.y) / cs, innerW / cs, lineH / cs,
-        maxLines, !!it.underline, tcm.font, innerH / cs, it.textAlign, it.textColor || '#f0f2f6',
-        !!frozenLines, it);
+        maxLines, !!it.underline, tcm.font, innerH / cs, it.textAlign, it.textColor || '#f0f2f6', it);
       g.restore();
     }
     g.restore();
@@ -19065,6 +19113,7 @@ function draw() {
   }
   drawSnapGuides();
   drawFillLasso();
+  if (paletteGuide) drawPaletteGuide(W, H);
 
 
   // Replacement surfaces are installed atomically during drawing. Once the
@@ -20341,6 +20390,8 @@ canvas.addEventListener('pointerdown', async e => {
     }
   } else {
     const orderBase = e.shiftKey ? orderedSelectedIds() : [];
+    // A blank click can also follow deletion of the last selected swatch.
+    if (!e.shiftKey) hidePaletteGuide();
     if (!e.shiftKey && state.sel.size) {
       state.sel.clear(); resetSelectionOrder(); state.anchorId = null; updateSelBar(); invalidate();
     }
@@ -20656,7 +20707,7 @@ window.addEventListener('pointerup', e => {
   } else if (mode.type === 'fillLasso') {
     finishFillLasso();
   }
-  const restoreIdleSelectionUi = mode.type === 'rotate';
+  const restoreIdleSelectionUi = mode.type === 'rotate' || isItemResizeDrag();
   // Whatever the gesture changed, the index and workspace bounds catch up now.
   invalidateWorkspaceBBox();
   mode = null;
@@ -20958,8 +21009,16 @@ function showMenu(x, y, hitItem) {
     if (selectedTaggableItems().length) {
       entries.push({ l: 'Labels', sub: 'tags' });
     }
+    const paletteSource = paletteSourceFor(hitItem || selItems[0]);
+    if (paletteSource) {
+      const visible = paletteGuide?.id === paletteSource.id;
+      entries.push({
+        l: visible ? 'Hide palette guide' : 'Show palette guide',
+        f: visible ? closePaletteGuide : () => showPaletteGuide(paletteSource),
+      });
+    }
     if (sel === 1 && isImageItem(selItems[0])) {
-      entries.push({ l: 'Extract palette', f: () => void extractPaletteFromItem(selItems[0]) });
+      entries.push({ l: paletteSource ? 'Extract palette again' : 'Extract palette', f: () => void extractPaletteFromItem(selItems[0]) });
       entries.push({ l: 'Remove object…', f: () => void startFill(selItems[0]) });
     }
     const sourceUrl = sel === 1 ? itemSourceUrl(selItems[0]) : '';
@@ -22033,8 +22092,10 @@ window.addEventListener('keydown', e => {
     }
     if (tool === 'eyedropper') { tool = null; canvas.style.cursor = 'default'; toast('Eyedropper canceled'); invalidate(); return; }
     if (cropItemId) { exitCropMode(); toast('Crop done'); return; }
+    if (paletteGuide) { closePaletteGuide(); return; }
   }
 
+  if (e.code === 'Space' && e.target.closest('#paletteGuide button')) return;
   if (e.code === 'Space') { spaceDown = true; canvas.style.cursor = 'grab'; e.preventDefault(); return; }
   if (e.code === 'AltLeft' || e.code === 'AltRight') { altDown = true; canvas.style.cursor = 'grab'; e.preventDefault(); return; }
 
@@ -22678,6 +22739,7 @@ function focusGroupNameInput() {
 
 function updateSelBar() {
   syncCropWithSelection();
+  syncPaletteGuideSelection();
   const n = state.sel.size;
   const bar = $('#selbar');
   const grp = singleSelectedGroup();
@@ -22690,6 +22752,7 @@ function updateSelBar() {
   bar.classList.toggle('has-images', n > 0 && selectionHasDragOutImages());
   bar.classList.toggle('has-taggable', n > 0 && selectedTaggableItems().length > 0);
   bar.classList.toggle('one-image', n === 1 && selectedImages().length === 1);
+  if (bar.classList.contains('one-image')) syncPaletteButton();
   bar.classList.toggle('two-images', compareEligible());
   // The fill tool works on one image; selecting anything else leaves it.
   if (fillSession && !(n === 1 && state.sel.has(fillSession.itemId))) cancelFill();
@@ -23427,106 +23490,241 @@ async function init() {
 }
 
 /* ================= palette extraction ================= */
-/* The classic moodboard move: pull the dominant colours out of a reference and
-   drop them on the board as swatches. Median-cut over a downsampled copy —
-   deterministic, no dependencies, and fast enough to run on the main thread. */
-
-const PALETTE_SAMPLE_EDGE = 128;   // downsample longest edge before bucketing
-const PALETTE_SWATCH = 96;         // board-space size of each swatch
+const PALETTE_SAMPLE_EDGE = 512;
+const PALETTE_WIDTH_RATIO = .92;
+const PALETTE_SWATCH = 104;
 const PALETTE_GAP = 10;
 
-function paletteMedianCut(pixels, wanted) {
-  // pixels: flat array of [r,g,b] triples already stripped of transparency.
-  let boxes = [pixels];
-  while (boxes.length < wanted) {
-    // Split the box with the widest channel spread; that is what makes the
-    // result track the image rather than an arbitrary grid of colour space.
-    let target = -1, targetChannel = 0, targetSpread = -1;
-    boxes.forEach((box, index) => {
-      if (box.length < 2) return;
-      for (let c = 0; c < 3; c++) {
-        let lo = 255, hi = 0;
-        for (const px of box) { const v = px[c]; if (v < lo) lo = v; if (v > hi) hi = v; }
-        const spread = hi - lo;
-        if (spread > targetSpread) { targetSpread = spread; target = index; targetChannel = c; }
-      }
-    });
-    if (target < 0 || targetSpread <= 0) break;
-    const box = boxes[target];
-    box.sort((a, b) => a[targetChannel] - b[targetChannel]);
-    const mid = box.length >> 1;
-    boxes.splice(target, 1, box.slice(0, mid), box.slice(mid));
-  }
-  return boxes.filter(box => box.length).map(box => {
-    let r = 0, g = 0, b = 0;
-    for (const px of box) { r += px[0]; g += px[1]; b += px[2]; }
-    const n = box.length;
-    return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
-  });
-}
-
-function paletteFromBitmap(bitmap, wanted) {
-  const scale = Math.min(1, PALETTE_SAMPLE_EDGE / Math.max(bitmap.width, bitmap.height));
-  const w = Math.max(1, Math.round(bitmap.width * scale));
-  const h = Math.max(1, Math.round(bitmap.height * scale));
+function paletteFromBitmap(bitmap, crop, wanted) {
+  const sw = (crop.r - crop.l) * bitmap.width, sh = (crop.b - crop.t) * bitmap.height;
+  const scale = Math.min(1, PALETTE_SAMPLE_EDGE / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * scale)), h = Math.max(1, Math.round(sh * scale));
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(bitmap, 0, 0, w, h);
-  const data = g.getImageData(0, 0, w, h).data;
-  const pixels = [];
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 128) continue;            // ignore transparent regions
-    pixels.push([data[i], data[i + 1], data[i + 2]]);
-  }
-  if (!pixels.length) return [];
-  const swatches = paletteMedianCut(pixels, wanted);
-  // Darkest to lightest reads as a palette rather than a random row.
-  swatches.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
-  return swatches;
+  // Nearest neighbour keeps narrow details intact and avoids blended edge colours.
+  g.imageSmoothingEnabled = false;
+  g.drawImage(bitmap, crop.l * bitmap.width, crop.t * bitmap.height, sw, sh, 0, 0, w, h);
+  return paletteSamples(g.getImageData(0, 0, w, h).data, w, h, wanted)
+    .map(({ x, y, rgb }) => ({ u: (x + .5) / w, v: (y + .5) / h, rgb }));
 }
 
-const paletteHex = ([r, g, b]) => rgbToHexColor(r, g, b);
+// The source owns the last extraction. Visibility and hover are transient.
+const openPaletteSamples = new WeakSet();
+let paletteGuide = null;
+const paletteBar = $('#paletteGuide');
+const paletteSources = $('#paletteSources');
 
+function paletteSourceFor(item) {
+  const source = isNoteItem(item) ? byId(item.paletteSourceId) : item;
+  const saved = source?.paletteGuide;
+  if (!isImageItem(source) || !saved || saved.id !== source.id || saved.imgId !== source.imgId) return null;
+  const { crop, samples } = saved;
+  const current = cropOf(source);
+  if (!crop || Object.keys(current).some(key => current[key] !== crop[key])) return null;
+  // Swatches are optional shortcuts to the guide. Deleting them never
+  // removes the source's samples or changes the marker numbering.
+  if (source !== item && (!Array.isArray(saved.noteIds) || !saved.noteIds.includes(item.id))) return null;
+  if (!Array.isArray(samples) || !samples.length) return null;
+  // Saved boards may contain incomplete or invalid marker data.
+  if (!samples.every(p => p && [p.u, p.v].every(n => Number.isFinite(n) && n >= 0 && n <= 1)
+      && Array.isArray(p.rgb) && p.rgb.length === 3 && p.rgb.every(n => Number.isInteger(n) && n >= 0 && n <= 255))) return null;
+  return source;
+}
+
+// Switching images temporarily hides the guide. Only an explicit dismissal
+// forgets that it was open for this extraction.
+function syncPaletteGuideSelection() {
+  // Removing the swatch blocks leaves an empty selection. Keep the guide.
+  if (!state.sel.size) {
+    if (mode?.type === 'marquee') hidePaletteGuide();
+    return;
+  }
+  let source;
+  for (const id of state.sel) {
+    const image = paletteSourceFor(byId(id));
+    if (!image || !openPaletteSamples.has(image.paletteGuide.samples) ||
+        (source && source !== image)) return hidePaletteGuide();
+    source = image;
+  }
+  if (paletteGuide?.samples !== source.paletteGuide.samples) showPaletteGuide(source);
+}
+
+function syncPaletteButton() {
+  if (state.sel.size !== 1) return;
+  const image = byId(state.sel.values().next().value);
+  if (!isImageItem(image)) return;
+  const button = $('#sPalette');
+  const visible = paletteGuide?.id === image.id;
+  button.classList.toggle('on', visible);
+  button.setAttribute('aria-pressed', String(visible));
+  button.dataset.tip = visible ? 'Hide palette guide' : paletteSourceFor(image) ? 'Show palette guide' : 'Extract palette';
+  button.setAttribute('aria-label', button.dataset.tip);
+}
+
+function hidePaletteGuide() {
+  if (!paletteGuide) return;
+  paletteGuide = null;
+  paletteBar.hidden = true;
+  paletteSources.replaceChildren();
+  syncPaletteButton();
+  invalidate();
+}
+function closePaletteGuide() {
+  if (paletteGuide) openPaletteSamples.delete(paletteGuide.samples);
+  hidePaletteGuide();
+}
+$('#paletteGuideClose').addEventListener('click', closePaletteGuide);
+$('#sPalette').addEventListener('click', () => {
+  const image = selectedImages()[0];
+  if (!image) return;
+  if (paletteGuide?.id === image.id) return closePaletteGuide();
+  if (paletteSourceFor(image)) showPaletteGuide(image);
+  else void extractPaletteFromItem(image);
+});
+
+function showPaletteGuide(it) {
+  const guide = { ...it.paletteGuide, active: -1 };
+  openPaletteSamples.add(guide.samples);
+  paletteGuide = guide;
+  paletteSources.replaceChildren();
+  guide.samples.forEach(({ rgb }, i) => {
+    const hex = rgbToHexColor(...rgb);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'palette-source';
+    button.title = `Show source ${i + 1} · Click to copy ${hex}`;
+    const dot = document.createElement('span');
+    dot.style.background = hex;
+    dot.style.color = paletteReadableInk(rgb);
+    dot.textContent = i + 1;
+    button.append(dot, hex);
+    const highlight = index => { guide.active = index; invalidate(); };
+    button.onpointerenter = button.onfocus = () => highlight(i);
+    button.onpointerleave = button.onblur = () => highlight(-1);
+    button.onclick = async () => {
+      await copyText(hex);
+      toast(`Copied ${hex}`);
+    };
+    paletteSources.append(button);
+  });
+  paletteBar.hidden = false;
+  syncPaletteButton();
+  invalidate();
+}
+
+function drawPaletteGuide(W, H) {
+  const { id, imgId, crop, samples, active } = paletteGuide;
+  const it = byId(id);
+  if (!it || it.imgId !== imgId || it.paletteGuide?.samples !== samples) return closePaletteGuide();
+  const current = cropOf(it);
+  if (Object.keys(crop).some(key => crop[key] !== current[key])) return closePaletteGuide();
+  if (!drawVisibleItemIds.has(id) || tool === 'eyedropper' || drawActive || fillSession || cropItemId) return;
+
+  // Scale the whole marker with the displayed image. Keep a single source
+  // highlighted from the guide readable even on a thumbnail.
+  const screenExtent = Math.sqrt(it.w * it.h) * state.view.s;
+  const scale = active >= 0 ? 1 : Math.min(1, Math.sqrt(screenExtent / 420));
+  const points = samples.map(({ u, v }) => {
+    const localX = (it.flipX ? 1 - u : u) * it.w;
+    const localY = (it.flipY ? 1 - v : v) * it.h;
+    const [sx, sy] = toScreen(...localToBoardRect(it, localX, localY));
+    return [sx / scale, sy / scale];
+  });
+  const offsets = [[0,-22], [0,22], [22,0], [-22,0], [22,-22], [-22,22], [-22,-22], [22,22]];
+  const labels = [];
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 12px "Segoe UI", sans-serif';
+  samples.forEach(({ rgb }, i) => {
+    if (active >= 0 && active !== i) return;
+    const [x, y] = points[i];
+    if (x < 0 || y < 0 || x > W / scale || y > H / scale) return;
+    const radius = active === i ? 14 : 11;
+    // Keep only the sample dot if the number would be illegible or
+    // every candidate position would cover another marker.
+    const offset = scale >= .4 && offsets.find(([dx, dy]) => {
+      const cx = x + dx, cy = y + dy, margin = radius + 2;
+      return cx >= margin && cy >= margin && cx <= W / scale - margin && cy <= H / scale - margin &&
+        labels.every(([lx, ly]) => Math.hypot(lx - cx, ly - cy) >= 27) &&
+        (active >= 0 || points.every(([px, py]) => Math.hypot(px - cx, py - cy) >= 18));
+    });
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    if (offset) {
+      const cx = x + offset[0], cy = y + offset[1];
+      labels.push([cx, cy]);
+      ctx.moveTo(x, y); ctx.lineTo(cx, cy);
+      ctx.moveTo(cx + radius, cy);
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    }
+    for (const [color, width] of [['#15161c', 4], ['#fff', 2]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    ctx.fillStyle = rgbToHexColor(...rgb);
+    ctx.fill();
+    if (offset) {
+      ctx.fillStyle = paletteReadableInk(rgb);
+      ctx.fillText(String(i + 1), x + offset[0], y + offset[1]);
+    }
+  });
+  ctx.restore();
+}
+
+const pendingPaletteExtractions = new WeakSet();
 async function extractPaletteFromItem(it, count = 6) {
-  if (!isImageItem(it)) return;
+  if (!isImageItem(it) || pendingPaletteExtractions.has(it)) return;
   const im = images.get(it.imgId);
   if (!im) { toast('Image is not loaded yet'); return; }
+  const crop = cropOf(it);
   let swatches = [];
+  pendingPaletteExtractions.add(it);
   try {
-    swatches = await withFullBitmap(im, bitmap => paletteFromBitmap(bitmap, count)) || [];
+    swatches = await withFullBitmap(im, bitmap => paletteFromBitmap(bitmap, crop, count)) || [];
   } catch (err) {
     console.error('[palette] extraction failed:', err);
+  } finally {
+    pendingPaletteExtractions.delete(it);
   }
+  if (onLanding || byId(it.id) !== it || images.get(it.imgId) !== im) return;
   if (!swatches.length) { toast('Could not read colours from that image'); return; }
 
   pushUndo();
   const bounds = boundsOf(it);
-  const totalW = swatches.length * PALETTE_SWATCH + (swatches.length - 1) * PALETTE_GAP;
+  // Fit the entire row, including gaps, to the image in board coordinates.
+  // The same factor scales the squares, spacing and text at any viewer zoom.
+  const totalW = bounds.w * PALETTE_WIDTH_RATIO;
+  const scale = totalW / (swatches.length * (PALETTE_SWATCH + PALETTE_GAP) - PALETTE_GAP);
+  const size = PALETTE_SWATCH * scale, gap = PALETTE_GAP * scale;
   const x0 = bounds.x + (bounds.w - totalW) / 2;
-  const y0 = bounds.y + bounds.h + PALETTE_GAP * 2;
+  const y0 = bounds.y + bounds.h + gap * 2;
   const added = [];
-  swatches.forEach((rgb, index) => {
-    const hex = paletteHex(rgb);
+  swatches.forEach(({ rgb }, index) => {
+    const hex = rgbToHexColor(...rgb);
     // A note carries the hex as text, so the value is copyable and searchable.
     const swatch = normalizeItem({
-      id: uid(), kind: 'note', text: hex,
-      x: x0 + index * (PALETTE_SWATCH + PALETTE_GAP), y: y0,
-      w: PALETTE_SWATCH, h: PALETTE_SWATCH,
+      id: uid(), kind: 'note', text: hex, paletteSourceId: it.id,
+      x: x0 + index * (size + gap), y: y0,
+      w: size, h: size,
       color: hex,
       textColor: paletteReadableInk(rgb),
       opacity: 1,
-      fontFamily: 'Segoe UI', fontSize: 13, scale: 1,
+      fontFamily: 'Segoe UI', fontSize: 15, scale,
       textAlign: 'center',
     });
     state.items.push(swatch);
     added.push(swatch);
   });
   invalidateWorkspaceBBox();
-  state.sel = new Set(added.map(a => a.id));
-  resetSelectionOrder(added.map(a => a.id));
+  // Leave the source selected so its toolbar can toggle the guide immediately.
+  it.paletteGuide = { id: it.id, imgId: it.imgId, crop, samples: swatches, noteIds: added.map(n => n.id) };
+  showPaletteGuide(it);
   updateSelBar(); scheduleSave(); invalidate(); updateEmpty();
-  toast(`Added ${added.length} colour swatches`);
+  toast('Hover a colour to see its source · Click to copy');
 }
 
 /* Relative luminance decides black or white text so every swatch stays legible. */

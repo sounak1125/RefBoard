@@ -62,7 +62,7 @@ assert.equal((branch('resize').match(/invalidateWorkspaceBBox\(\);/g) || []).len
 for (const name of ['arrangeAll', 'normalizeImagesBy', 'rotateSelection', 'applyGroupProportionalResize']) {
   assert.match(fn(name), /invalidateWorkspaceBBox\(\);/, `${name} announces its geometry change`);
 }
-assert.match(html, /const restoreIdleSelectionUi = mode\.type === 'rotate';\s*\/\/[^\n]*\n\s*invalidateWorkspaceBBox\(\);\s*mode = null;/, 'every gesture end re-validates');
+assert.match(html, /invalidateWorkspaceBBox\(\);\s*mode = null;\s*releaseSnapSession\(\);\s*updateCursor\(\.\.\.clientToCanvas\(e\.clientX, e\.clientY\)\);/, 'every gesture end re-validates');
 
 assert.match(html, /canvas\.addEventListener\('pointerdown', (?:async )?e => \{\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*invalidateWorkspaceBBox\(\);/, 'every click hit-tests current geometry');
 

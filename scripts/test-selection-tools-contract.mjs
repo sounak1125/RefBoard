@@ -36,12 +36,13 @@ for (const id of ['sNormScale', 'sNormWidth', 'sNormHeight']) {
 }
 const barOrder = [...barHtml.matchAll(/<(?:button|span)[^>]*?(?:id="(s\w+)"|class="sep ([\w-]+)")/g)]
   .map(m => m[1] || `sep:${m[2]}`)
-  .filter(token => /^(sep:|sAlign|sArrange|sMatch)/.test(token));
-assert.deepEqual(barOrder.slice(0, 11), [
+  .filter(token => /^(sep:|sPalette|sAlign|sArrange|sMatch)/.test(token));
+assert.deepEqual(barOrder.slice(0, 13), [
+  'sep:sel-one-image-only', 'sPalette',
   'sep:sel-multi-only', 'sAlignH', 'sAlignV', 'sArrangeGrid',
   'sep:sel-multi-only', 'sAlignLeft', 'sAlignCenter', 'sAlignRight',
   'sep:sel-images-multi-only', 'sMatchSize', 'sep:sel-group-only',
-], 'Arrange, Line up rows and Match size sit in that order, each behind a separator');
+], 'Palette, Arrange, Line up rows and Match size each sit behind a separator');
 const tipOf = id => barHtml.match(new RegExp(`id="${id}" data-tip="([^"]+)"`))?.[1];
 assert.deepEqual(
   ['sAlignH', 'sAlignV', 'sArrangeGrid', 'sAlignLeft', 'sAlignCenter', 'sAlignRight', 'sMatchSize'].map(tipOf),
