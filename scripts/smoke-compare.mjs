@@ -10,7 +10,7 @@
  *      mix; Difference shows |A - B|;
  *   4. dragging the wipe handle moves the boundary;
  *   5. Swap (X, and the button) exchanges the colours;
- *   6. arrow keys and a drag nudge B, and Reset puts it back;
+ *   6. arrow keys and a drag nudge B, and Reset puts it back in every mode;
  *   7. a B of another shape is letterboxed, and the uncovered band is dimmed
  *      and hatched, never shown as A, in Wipe and in Difference;
  *   8. Delete, Backspace, Ctrl+Z, Ctrl+A and Ctrl+V do nothing while it is open;
@@ -111,6 +111,7 @@ const KEYS = {
   Delete: { key: 'Delete', code: 'Delete', vk: 46 },
   Backspace: { key: 'Backspace', code: 'Backspace', vk: 8 },
   Escape: { key: 'Escape', code: 'Escape', vk: 27 },
+  Enter: { key: 'Enter', code: 'Enter', vk: 13, text: '\r' },
   ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', vk: 39 },
 };
 
@@ -254,18 +255,54 @@ try {
     assert.deepEqual(await pinCounts([ids.red, ids.blue]), [1, 1], 'both records are pinned while Compare is open');
     const ui = await cdp.run(`(()=>({
       names:[document.querySelector('#cmpFileA').textContent,document.querySelector('#cmpFileB').textContent],
-      info:document.querySelector('#cmpInfoText').textContent,
+      hasInfo:!!document.querySelector('#compareInfo, #cmpInfoText'),
       swapTip:document.querySelector('#cmpSwap').dataset.tip,
       seq:[...document.querySelector('#compareBar').children].filter(el=>getComputedStyle(el).display!=='none')
         .map(el=>el.id||el.className),
       selbarHidden:document.elementFromPoint(...(()=>{const r=document.querySelector('#selbar').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})())?.closest('#compareView')!==null,
     }))()`);
     assert.deepEqual(ui.names, ['red.png', 'blue.png']);
-    assert.equal(ui.info, 'Both 400 × 300 · drag B to nudge · Esc to close');
+    assert.equal(ui.hasInfo, false, 'no permanent details under Compare');
     assert.equal(ui.swapTip, 'Swap A and B  (X)');
     assert.deepEqual(ui.seq, ['cmp-name', 'cmpSwap', 'cmp-name', 'sep', 'cmpModes', 'sep', 'cmpDone'], 'bar order: A, swap, B, divider, modes, divider, Done');
     assert.equal(ui.selbarHidden, true, 'Compare covers the selection bar');
     const W = st.frame.w, H = st.frame.h;
+    const resetVisible = () => cdp.run(`document.querySelector('#cmpReset').checkVisibility()`);
+    async function checkResetPosition() {
+      await settle();
+      const { view, frame } = await cmp();
+      const box = await cdp.run(`(()=>{
+        const r = document.querySelector('#cmpReset').getBoundingClientRect();
+        const stage = document.querySelector('#compareCanvas').getBoundingClientRect();
+        return {cx:r.left + r.width/2 - stage.left, top:r.top - stage.top, h:r.height, w:stage.width, stageH:stage.height};
+      })()`);
+      const left = Math.max(0, view.tx);
+      const right = Math.min(box.w, view.tx + frame.w * view.s);
+      const bottom = view.ty + frame.h * view.s;
+      assert.ok(Math.abs(box.cx - (left + right) / 2) < 1, 'Reset is centred under the visible image');
+      assert.ok(Math.abs(box.top - Math.min(bottom + 12, box.stageH - box.h - 8)) < 1,
+        'Reset sits 12 px below the frame or stays on screen when zoomed in');
+    }
+    async function checkDragReset(mode) {
+      const start = await cmp();
+      assert.equal(start.mode, mode);
+      assert.equal(await resetVisible(), false, `${mode}: no reset while aligned`);
+      const from = await clientAt(W * 0.7, H * 0.5);
+      await drag(from, [from[0] + 40, from[1] + 20]);
+      const moved = await cmp();
+      assert.deepEqual(moved.nudge, { x: Math.round(40 / start.view.s), y: Math.round(20 / start.view.s) },
+        `${mode}: drag nudges B in A pixels`);
+      assert.equal(await resetVisible(), true);
+      assert.equal(await cdp.run(`document.querySelector('#cmpReset').innerText`), 'Reset nudge');
+      await checkResetPosition();
+      assert.equal(await click('#cmpReset'), true);
+      const reset = await cmp();
+      assert.deepEqual(reset.nudge, { x: 0, y: 0 });
+      for (const field of ['bRect', 'mode', 'view', 'wipe', 'opacity']) {
+        assert.deepEqual(reset[field], start[field], `${mode}: reset restores or preserves ${field}`);
+      }
+      assert.equal(await resetVisible(), false, `${mode}: reset disappears after use`);
+    }
 
     /* 3a. Wipe: A left of the line, B right. */
     near(await px(W * 0.25, H * 0.6), RED, 3, 'wipe: left of the line is A');
@@ -288,6 +325,7 @@ try {
     await drag(lineAt, lineTo);
     st = await cmp();
     assert.ok(Math.abs(st.wipe - 0.4) < 0.01, `the line itself drags too, got ${st.wipe}`);
+    await checkDragReset('wipe');
 
     /* 5. Swap with X: the colours exchange sides. Then back with the button. */
     await key('x');
@@ -309,6 +347,10 @@ try {
     near(await px(W * 0.2, H * 0.5), mix, 3, 'onion 50%: the mix of A and B');
     near(await px(W * 0.9, H * 0.5), mix, 3, 'onion is the same on both sides of where the wipe was');
     await shoot('compare-onion.png');
+    await cdp.run(`document.querySelector('#cmpOpacity').focus()`);
+    await key('ArrowRight');
+    assert.equal((await cmp()).opacity, 0.51);
+    await checkDragReset('onion');
 
     /* 3c. Difference: |A - B|. */
     await key('d');
@@ -318,12 +360,11 @@ try {
     const diff = RED.map((v, i) => Math.abs(v - BLUE[i]));
     near(await px(W * 0.5, H * 0.5), diff, 3, 'difference: |A - B|');
     near(await px(5, H * 0.5), diff, 3, 'difference reaches the left edge before any nudge');
-    assert.match(await cdp.run(`document.querySelector('#cmpInfoText').textContent`), /black = identical/);
     await shoot('compare-difference.png');
+    await checkDragReset('difference');
 
     /* 6. Nudge: Right, then Shift+Right, moves B 11 px right; the left strip
        is then uncovered and must not read as A, B or a difference. */
-    assert.equal(await cdp.run(`document.querySelector('#cmpReset').hidden`), true, 'no Reset before a nudge');
     await key('ArrowRight');
     await key('ArrowRight', { shift: true });
     st = await cmp();
@@ -332,16 +373,19 @@ try {
     assert.ok(strip.slice(0, 3).every(v => v < 110), `the uncovered strip is dim, got ${strip}`);
     assert.ok(!diff.every((v, i) => Math.abs(strip[i] - v) < 20), 'the uncovered strip is not |A - B|');
     near(await px(16, H * 0.5), diff, 3, 'past the strip it is |A - B| again');
-    assert.equal(await cdp.run(`document.querySelector('#cmpReset').hidden`), false, 'Reset shows once B is off zero');
-    // A drag on the stage nudges by the drag in A pixels.
-    const from = await clientAt(W * 0.5, H * 0.5);
-    await drag(from, [from[0] + 40, from[1] + 20]);
+    assert.equal(await resetVisible(), true, 'arrow keys reveal Reset');
+    // Move the frame while Reset is visible, leaving plenty of room below it.
+    const shifted = { s: st.view.s * 0.6, tx: st.view.tx + 35, ty: st.view.ty };
+    await cdp.run(`window.RefBoard.setCompareViewForTest(${JSON.stringify(shifted)})`);
+    await checkResetPosition();
+    await cdp.run(`window.RefBoard.setCompareViewForTest('fit')`);
+    await checkResetPosition();
+    await cdp.run(`document.querySelector('#cmpReset').focus()`);
+    await key('Enter');
     st = await cmp();
-    assert.deepEqual(st.nudge, { x: 11 + Math.round(40 / st.view.s), y: Math.round(20 / st.view.s) }, 'a drag nudges by its length in A pixels');
-    assert.equal(await click('#cmpReset'), true);
-    st = await cmp();
-    assert.deepEqual(st.nudge, { x: 0, y: 0 }, 'Reset puts B back');
-    assert.equal(await cdp.run(`document.querySelector('#cmpReset').hidden`), true);
+    assert.deepEqual(st.nudge, { x: 0, y: 0 }, 'Enter activates Reset');
+    assert.equal(await resetVisible(), false);
+    near(await px(4, H * 0.5), diff, 3, 'reset restores the difference at the left edge');
 
     /* Zoom and fit: the wheel zooms about the cursor, F fits again. */
     const fitted = st.view;
@@ -352,6 +396,7 @@ try {
     assert.ok(st.view.s > fitted.s * 1.2, 'the wheel zooms in');
     const back = await clientAt(W * 0.25, H * 0.25);
     assert.ok(Math.hypot(back[0] - centre[0], back[1] - centre[1]) < 1, 'about the cursor');
+    await checkDragReset('difference');
     await key('w');
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70, text: 'f' });
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70 });
@@ -399,7 +444,7 @@ try {
     for (let i = 0; i < 50 && st.loading; i++) { await delay(50); st = await cmp(); }
     assert.equal(st.a, ids.red);
     assert.deepEqual([st.bRect.x, st.bRect.y, st.bRect.w, st.bRect.h], [0, 75, 400, 150], 'B is fitted by width and centred, not stretched');
-    assert.match(await cdp.run(`document.querySelector('#cmpInfoText').textContent`), /^A 400 × 300 · B 400 × 150 · different shapes — B letterboxed/);
+    await checkDragReset('wipe');
     const wipeTo = await clientAt(100, 150);
     const h2 = await cdp.run(`(()=>{const s=window.RefBoard.compareStateForTest();const r=document.querySelector('#compareCanvas').getBoundingClientRect();
       return [r.left+s.handle.x,r.top+s.handle.y];})()`);
@@ -469,7 +514,7 @@ try {
     const errors = await cdp.run(`window.__cmpErrors`);
     assert.deepEqual(errors, [], 'Compare must not throw renderer errors');
     console.log('compare Electron smoke passed — button for exactly two images; wipe, drag, swap, onion 50%, difference, '
-      + 'nudge (keys, drag, reset), zoom/fit, letterbox dimmed in all modes, crop/flip/gray, board keys blocked, '
+      + 'nudge (keys, drag, reset in all modes), zoom/fit, letterbox dimmed in all modes, crop/flip/gray, board keys blocked, '
       + 'Esc leaves the board unchanged, records unpinned, closes when an image is removed');
   }
 } catch (err) {

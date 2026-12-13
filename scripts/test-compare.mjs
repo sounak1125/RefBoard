@@ -135,20 +135,4 @@ const near = (actual, expected, msg, eps = 1e-9) =>
   near(G.actualPixelsView(v, 500, 500, 1).s, 1, '100% at 100% display scaling');
 }
 
-/* ---------- the info line ---------- */
-{
-  assert.equal(
-    G.infoText({ a: { w: 1200, h: 800 }, b: { w: 1180, h: 786 }, sameShape: true, mode: 'wipe' }),
-    'A 1200 × 800 · B 1180 × 786 · drag B to nudge · Esc to close',
-  );
-  assert.equal(
-    G.infoText({ a: { w: 1200, h: 800 }, b: { w: 1200, h: 800 }, sameShape: true, mode: 'onion' }),
-    'Both 1200 × 800 · drag B to nudge · Esc to close',
-  );
-  assert.equal(
-    G.infoText({ a: { w: 1000, h: 1000 }, b: { w: 400, h: 200 }, sameShape: false, mode: 'difference' }),
-    'A 1000 × 1000 · B 400 × 200 · different shapes — B letterboxed · black = identical · drag B to nudge · Esc to close',
-  );
-}
-
 console.log('compare geometry tests passed');

@@ -175,23 +175,10 @@
     return [(sx - view.tx) / view.s, (sy - view.ty) / view.s];
   }
 
-  const size = (w, h) => `${Math.round(w)} × ${Math.round(h)}`;
-
-  /** The line under the stage. */
-  function infoText({ a, b, sameShape, mode }) {
-    const parts = [];
-    if (Math.round(a.w) === Math.round(b.w) && Math.round(a.h) === Math.round(b.h)) parts.push(`Both ${size(a.w, a.h)}`);
-    else parts.push(`A ${size(a.w, a.h)}`, `B ${size(b.w, b.h)}`);
-    if (!sameShape) parts.push('different shapes — B letterboxed');
-    if (mode === 'difference') parts.push('black = identical');
-    parts.push('drag B to nudge', 'Esc to close');
-    return parts.join(' · ');
-  }
-
   return {
     ZOOM_MAX_DEVICE, ZOOM_MIN_OF_FIT, SAME_SHAPE_SLACK_PX,
     orderAB, fitB, placeB, intersect, uncoveredRects, wipeSplit, wipeAt,
     dragNudge, stepNudge, swapNudge, isNudged, fitView, actualPixelsView, zoomLimits, zoomAbout,
-    frameToStage, stageToFrame, infoText,
+    frameToStage, stageToFrame,
   };
 }));
