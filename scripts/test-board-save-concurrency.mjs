@@ -61,6 +61,7 @@ const electron = {
   app: { requestSingleInstanceLock: () => true, on() {}, whenReady: () => ({ then() {} }) },
   ipcMain: { handle: (name, fn) => handlers.set(name, fn), on() {} },
   BrowserWindow: { fromWebContents: () => null, getFocusedWindow: () => null },
+  protocol: { registerSchemesAsPrivileged() {}, handle() {} },
   dialog: { async showSaveDialog() { await checkpoint('dialog'); return dialogResult; } },
 };
 const source = await fs.readFile(new URL('../main.js', import.meta.url), 'utf8');

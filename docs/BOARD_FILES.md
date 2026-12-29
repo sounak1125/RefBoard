@@ -13,6 +13,12 @@ indexes leave dead bytes in place until enough have piled up (4 MB and a
 quarter of the file), when the next save writes a fresh compact file. A save
 interrupted by a crash leaves the previous state intact.
 
+PDF, Word and text files added to a board are stored whole in the same file,
+beside the images. Sharing the board shares them too. Deleting a document from
+the board removes it from the file on the next save; it does not wait for
+enough dead bytes the way a deleted image does. RefBoard 2.4.0 and earlier show
+a document's card as a picture and drop the document itself when they save.
+
 When replacing a board file, RefBoard temporarily keeps the previous file as
 `Name.refboard.bak`. A successful replacement removes this temporary backup.
 If replacement is interrupted and the main file is missing, RefBoard restores
