@@ -11,8 +11,9 @@
  * - With the rest folded, the window fits without scrolling.
  * - Got it closes the window and records the version as seen.
  * - When the update leads with a feature that has a picture, the window opens
- *   by itself and the picture moves. On a fresh install it does not open: the
- *   card waits to be clicked.
+ *   by itself and the picture moves, or rests on its last frame for someone
+ *   who asked Windows for less motion. On a fresh install it does not open:
+ *   the card waits to be clicked.
  *
  * Set REFBOARD_SMOKE_SHOTS=<folder> to keep a screenshot of each step.
  */
@@ -153,10 +154,18 @@ const READ_WINDOW = `[...document.querySelectorAll('#whatsNewSections .wn-lead, 
 
 const windowOpen = () => page.run(`document.getElementById('whatsNewModal').classList.contains('show')`);
 const cardShown = () => page.run(`(()=>{const n=document.getElementById('whatsNewNotice');return !!n&&!n.classList.contains('hide')&&n.getClientRects().length>0;})()`);
-// The picture in the lead: how wide it is drawn, and how many of its parts move.
+// The picture in the lead: how wide it is drawn, how many of its parts move,
+// and whether what it ends on (the note and the clipped picture) is showing.
 const READ_VISUAL = `(()=>{const v=document.querySelectorAll('#whatsNewSections .wn-visual');if(v.length!==1)return {count:v.length};
   const r=v[0].getBoundingClientRect(),s=v[0].closest('#whatsNewScroll').getBoundingClientRect();
-  return {count:1,label:v[0].getAttribute('aria-label'),width:r.width,inside:r.left>=s.left&&r.right<=s.right,moving:v[0].shadowRoot.getAnimations().filter(a=>a.playState==='running').length};})()`;
+  return {count:1,label:v[0].getAttribute('aria-label'),width:r.width,inside:r.left>=s.left&&r.right<=s.right,moving:v[0].shadowRoot.getAnimations().filter(a=>a.playState==='running').length,
+    ended:['.card','.note','.kept'].every(q=>getComputedStyle(v[0].shadowRoot.querySelector(q)).opacity==='1')};})()`;
+// The machine's own setting must not decide what is tested: CI has animations off.
+async function withMotion(value, read) {
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
+  await delay(150);
+  try { return await read(); } finally { await page.send('Emulation.setEmulatedMedia', { features: [] }); }
+}
 
 let step = 'launch';
 const report = {};
@@ -195,10 +204,13 @@ try {
   assert.equal(await page.run(`document.getElementById('whatsNewHeadline').textContent`), payload.headline);
   await shot(page, 'window');
   if (opensItself) {
-    const visual = await page.run(READ_VISUAL);
+    const visual = await withMotion('no-preference', () => page.run(READ_VISUAL));
     assert.equal(visual.count, 1, 'the lead shows its picture');
     assert.ok(visual.label && visual.inside && visual.width > 300, `the picture is described and drawn whole (${JSON.stringify(visual)})`);
-    assert.ok(visual.moving > 5, 'and it moves');
+    assert.ok(visual.moving > 5, `and it moves (${visual.moving} parts)`);
+    const still = await withMotion('reduce', () => page.run(READ_VISUAL));
+    assert.equal(still.moving, 0, 'with less motion asked for, it holds still');
+    assert.equal(still.ended, true, 'on its last frame, with both clips on the board');
     report.visual = visual;
   }
 
