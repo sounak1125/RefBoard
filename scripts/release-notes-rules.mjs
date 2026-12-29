@@ -8,6 +8,7 @@
  * shipped with.
  */
 import newBadges from './new-badges.js';
+import { WHATS_NEW_VISUALS } from './whats-new-visuals.mjs';
 
 export const SECTION_KEYS = ['new', 'improved', 'fixed'];
 
@@ -27,7 +28,9 @@ export const LIMITS = {
 // download, a version requirement); the app shows both. `details` is the
 // longer story and only goes to the GitHub release. `badge` names the control
 // that gets a "New" badge (its data-badge in index.html); see new-badges.js.
-export const OPTIONAL_ITEM_FIELDS = ['where', 'note', 'details', 'badge'];
+// `visual` names a moving picture in whats-new-visuals.mjs; an update that
+// leads with one opens What's New by itself.
+export const OPTIONAL_ITEM_FIELDS = ['where', 'note', 'details', 'badge', 'visual'];
 
 const ITEM_FIELDS = ['title', 'description', ...OPTIONAL_ITEM_FIELDS];
 
@@ -74,6 +77,9 @@ export function releaseNoteProblems(release, { short = false } = {}) {
         }
       }
       for (const field of ['title', 'description', 'where', 'note']) checkLength(`${at}.${field}`, item[field], LIMITS[field]);
+      if (typeof item.visual === 'string' && item.visual.trim() && !WHATS_NEW_VISUALS.includes(item.visual)) {
+        problems.push(`${at}.visual "${item.visual}" is not in whats-new-visuals.mjs (${WHATS_NEW_VISUALS.join(', ')})`);
+      }
       if (typeof item.badge === 'string' && item.badge.trim()) {
         if (!newBadges.BADGE_ID.test(item.badge)) {
           problems.push(`${at}.badge "${item.badge}" must be a lowercase id with dashes, like remove-object`);

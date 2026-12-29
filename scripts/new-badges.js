@@ -63,6 +63,15 @@ function badgesBetween(changelog, from, to) {
   return badges;
 }
 
+/** Whether What's New is news to someone who already had RefBoard. A fresh
+    install has never seen it either, but nothing there changed under them.
+    Ask before storeAfterLaunch moves lastRunVersion on. */
+function followsUpdate(store, version) {
+  const now = parseVersion(version);
+  const before = parseVersion(store?.lastSeenVersion || store?.lastRunVersion);
+  return !!now && !!before && compareVersions(before, now) < 0;
+}
+
 /** The badges still waiting in a store, with anything malformed dropped. */
 function pendingBadges(store) {
   const list = Array.isArray(store?.badges) ? store.badges : [];
@@ -109,4 +118,4 @@ function withoutBadge(store, id) {
   return { ...store, badges: badges.filter(badge => badge.id !== id) };
 }
 
-module.exports = { BADGE_ID, badgesBetween, pendingBadges, storeAfterLaunch, withoutBadge };
+module.exports = { BADGE_ID, badgesBetween, followsUpdate, pendingBadges, storeAfterLaunch, withoutBadge };

@@ -10,6 +10,9 @@
  *   item's details never shows: it is for the GitHub release.
  * - With the rest folded, the window fits without scrolling.
  * - Got it closes the window and records the version as seen.
+ * - When the update leads with a feature that has a picture, the window opens
+ *   by itself and the picture moves. On a fresh install it does not open: the
+ *   card waits to be clicked.
  *
  * Set REFBOARD_SMOKE_SHOTS=<folder> to keep a screenshot of each step.
  */
@@ -66,15 +69,30 @@ async function cdp(url) {
   return { send, run, close: () => { try { socket.close(); } catch { /* gone */ } } };
 }
 
-const child = spawn(app, [...(process.env.REFBOARD_SMOKE_EXECUTABLE ? [] : ['.']), '--remote-debugging-port=0', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion', `--user-data-dir=${profile}`], {
-  cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
-});
+let child = null;
 let stderr = '';
-child.stderr.setEncoding('utf8');
-child.stderr.on('data', chunk => { stderr += chunk; });
+function start(profileDir) {
+  stderr = '';
+  child = spawn(app, [...(process.env.REFBOARD_SMOKE_EXECUTABLE ? [] : ['.']), '--remote-debugging-port=0', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion', `--user-data-dir=${profileDir}`], {
+    cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => { stderr += chunk; });
+}
+async function stop() {
+  page?.close();
+  if (child.exitCode === null) child.kill();
+  await Promise.race([once(child, 'exit'), delay(4000)]).catch(() => {});
+}
+async function ready() {
+  await page.send('Runtime.enable');
+  await page.send('Page.enable');
+  await page.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+  await waitFor(() => page.run('!!(window.RefBoard && window.RefBoard.startupComplete)').catch(() => false), 'startup', 300);
+}
 
-async function connect() {
-  const portFile = path.join(profile, 'DevToolsActivePort');
+async function connect(profileDir) {
+  const portFile = path.join(profileDir, 'DevToolsActivePort');
   let port = 0;
   for (let i = 0; i < 150 && !port; i++) {
     if (child.exitCode !== null) throw new Error(`Electron exited early (${child.exitCode})\n${stderr}`);
@@ -133,23 +151,33 @@ const READ_WINDOW = `[...document.querySelectorAll('#whatsNewSections .wn-lead, 
   return {kind,title,description,where:line('.wn-item-where'),note:line('.wn-item-note'),whereShown:shown('.wn-item-where'),noteShown:shown('.wn-item-note'),text:el.textContent};
 })`;
 
+const windowOpen = () => page.run(`document.getElementById('whatsNewModal').classList.contains('show')`);
+const cardShown = () => page.run(`(()=>{const n=document.getElementById('whatsNewNotice');return !!n&&!n.classList.contains('hide')&&n.getClientRects().length>0;})()`);
+// The picture in the lead: how wide it is drawn, and how many of its parts move.
+const READ_VISUAL = `(()=>{const v=document.querySelectorAll('#whatsNewSections .wn-visual');if(v.length!==1)return {count:v.length};
+  const r=v[0].getBoundingClientRect(),s=v[0].closest('#whatsNewScroll').getBoundingClientRect();
+  return {count:1,label:v[0].getAttribute('aria-label'),width:r.width,inside:r.left>=s.left&&r.right<=s.right,moving:v[0].shadowRoot.getAnimations().filter(a=>a.playState==='running').length};})()`;
+
 let step = 'launch';
 const report = {};
 let page = null;
+let freshProfile = null;
 try {
-  page = await connect();
-  await page.send('Runtime.enable');
-  await page.send('Page.enable');
-  await page.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-  await waitFor(() => page.run('!!(window.RefBoard && window.RefBoard.startupComplete)').catch(() => false), 'startup', 300);
+  start(profile);
+  page = await connect(profile);
+  await ready();
   const payload = await page.run('window.RefBoardAPI.checkWhatsNew()');
   assert.equal(payload?.show, true, 'this profile has an update to show');
   const items = KEYS.flatMap(key => payload.sections[key].map(item => ({ key, ...item })));
   const named = [...payload.sections.new, ...payload.sections.improved];
 
   step = 'the card on Home';
-  await waitFor(() => page.run(`(()=>{const n=document.getElementById('whatsNewNotice');return !!n&&!n.classList.contains('hide')&&n.getClientRects().length>0;})()`), "the What's New card on Home");
-  const card = await page.run(`(()=>{const q=s=>document.querySelector(s);return {kicker:q('#whatsNewNoticeKicker').textContent,title:q('#whatsNewNoticeTitle').textContent,lines:[...document.querySelectorAll('#whatsNewNoticeList .wn-notice-line')].map(l=>l.lastChild.textContent),more:q('#whatsNewNoticeMore').textContent,cta:q('#whatsNewNoticeCta').getClientRects().length>0,fixes:q('#whatsNewNotice').classList.contains('wn-notice-fixes')};})()`);
+  const lead = payload.sections.new[0] || payload.sections.improved[0];
+  const opensItself = !!lead?.visual;
+  // A window that opens itself hides the card, whose text is there all the same.
+  if (opensItself) await waitFor(windowOpen, "What's New to open by itself after the update");
+  else await waitFor(cardShown, "the What's New card on Home");
+  const card = await page.run(`(()=>{const q=s=>document.querySelector(s);return {kicker:q('#whatsNewNoticeKicker').textContent,title:q('#whatsNewNoticeTitle').textContent,lines:[...document.querySelectorAll('#whatsNewNoticeList .wn-notice-line')].map(l=>l.lastChild.textContent),more:q('#whatsNewNoticeMore').textContent,cta:!q('#whatsNewNoticeCta').hidden,fixes:q('#whatsNewNotice').classList.contains('wn-notice-fixes')};})()`);
   assert.equal(card.kicker, `What's new · ${payload.version}`);
   assert.equal(card.title, payload.headline, 'the card leads with the headline');
   assert.deepEqual(card.lines, named.slice(0, 3).map(item => item.title), 'and names the first changes');
@@ -160,12 +188,19 @@ try {
   await shot(page, 'home-card');
 
   step = 'open the window';
-  await click(page, '#whatsNewOpen');
-  await waitFor(() => page.run(`document.getElementById('whatsNewModal').classList.contains('show')`), "What's New to open");
+  if (!opensItself) await click(page, '#whatsNewOpen');
+  await waitFor(windowOpen, "What's New to open");
   await delay(900); // let the entrance animation settle before reading positions
   assert.equal(await page.run(`document.getElementById('whatsNewKicker').textContent`), `What's new in ${payload.version}`);
   assert.equal(await page.run(`document.getElementById('whatsNewHeadline').textContent`), payload.headline);
   await shot(page, 'window');
+  if (opensItself) {
+    const visual = await page.run(READ_VISUAL);
+    assert.equal(visual.count, 1, 'the lead shows its picture');
+    assert.ok(visual.label && visual.inside && visual.width > 300, `the picture is described and drawn whole (${JSON.stringify(visual)})`);
+    assert.ok(visual.moving > 5, 'and it moves');
+    report.visual = visual;
+  }
 
   step = 'every change, once';
   const shown = await page.run(READ_WINDOW);
@@ -217,14 +252,28 @@ try {
   await waitFor(async () => JSON.parse(await readFile(path.join(profile, 'whats-new.json'), 'utf8')).lastSeenVersion === payload.version, 'the version to be recorded as seen');
   assert.equal(await page.run(`document.getElementById('whatsNewNotice').classList.contains('hide')`), true, 'and the card goes away');
 
+  // A fresh install: nothing changed under this person, so nothing opens.
+  step = 'a fresh install';
+  await stop();
+  freshProfile = await mkdtemp(path.join(os.tmpdir(), 'refboard-whats-new-fresh-'));
+  start(freshProfile);
+  page = await connect(freshProfile);
+  await ready();
+  await waitFor(cardShown, 'the card on a fresh install');
+  await delay(700);
+  assert.equal(await windowOpen(), false, 'a fresh install is not greeted by a window');
+  await shot(page, 'fresh-home');
+  await click(page, '#whatsNewOpen');
+  await waitFor(windowOpen, 'the card to open the window');
+
   console.log('whats new smoke ok', JSON.stringify(report));
 } catch (error) {
   console.error(`whats new smoke failed at: ${step}`);
   if (page) await shot(page, 'failure').catch(() => {});
   throw error;
 } finally {
-  page?.close();
-  if (child.exitCode === null) child.kill();
-  await Promise.race([once(child, 'exit'), delay(4000)]).catch(() => {});
-  await removeProfileDir(profile).catch(() => rm(profile, { recursive: true, force: true }).catch(() => {}));
+  await stop();
+  for (const dir of [profile, freshProfile].filter(Boolean)) {
+    await removeProfileDir(dir).catch(() => rm(dir, { recursive: true, force: true }).catch(() => {}));
+  }
 }

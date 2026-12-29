@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WHATS_NEW_CARD_LINES, WHATS_NEW_TILES, planWhatsNew } from './whats-new-view.mjs';
+import { WHATS_NEW_CARD_LINES, WHATS_NEW_TILES, WHATS_NEW_TILES_WITH_VISUAL, planWhatsNew } from './whats-new-view.mjs';
 
 const changelog = JSON.parse(readFileSync(new URL('../changelog.json', import.meta.url), 'utf8'));
 const KEYS = ['new', 'improved', 'fixed'];
@@ -118,6 +118,27 @@ function assertEveryChangeOnce(payload, plan, label) {
   assert.equal(plan.card.lines.length, WHATS_NEW_CARD_LINES);
   assert.equal(plan.card.more, '+ 34 more');
   assertEveryChangeOnce(payload, plan, 'seven skipped updates');
+}
+
+// A release that leads with a picture opens by itself after an update, and
+// only then; its picture takes the room of one row of tiles.
+{
+  const payload = { ...payloadFor(['2.5.0', '2.2.0', '2.1.5']), updated: true };
+  const plan = planWhatsNew(payload);
+  assert.equal(plan.window.lead.item.title, 'Documents on your board');
+  assert.equal(plan.window.lead.item.visual, 'documents');
+  assert.equal(plan.opensItself, true);
+  assert.equal(plan.window.tiles.length, 0, 'several releases: everything but the lead folds');
+  assertEveryChangeOnce(payload, plan, 'several releases led by a picture');
+  const one = payloadFor(['2.5.0']);
+  assert.deepEqual(titles(planWhatsNew(one).window.tiles), ['Clip text and pictures'], 'one release: the next features sit under the picture');
+  one.sections.new.push(...['A', 'B', 'C'].map(title => ({ title, description: 'New.', version: '2.5.0' })));
+  assert.equal(planWhatsNew(one).window.tiles.length, WHATS_NEW_TILES_WITH_VISUAL);
+  assertEveryChangeOnce(one, planWhatsNew(one), 'a release with a picture');
+  assert.equal(planWhatsNew({ ...payload, updated: false }).opensItself, false, 'a fresh install is left alone');
+  assert.equal(planWhatsNew({ ...payload, updated: undefined }).opensItself, false);
+  assert.equal(planWhatsNew({ ...payloadFor(['2.2.0']), updated: true }).opensItself, false, 'without a picture the Home card does the telling');
+  assert.equal(planWhatsNew({ ...payloadFor(['2.1.6']), updated: true }).opensItself, false, 'fixes never open a window');
 }
 
 console.log("whats new view ok - feature, fixes-only, improvements-only and skipped-update releases each show every change once");

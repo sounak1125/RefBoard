@@ -3,7 +3,7 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, clipboard, ClipboardItem, she
 const { autoUpdater } = require('electron-updater');
 const { scanBoardHandle, readBoardImageBytes, readBoardImageBytesFromHandle, readBoardPreview, rewriteBoardFilePreview } = require('./scripts/board-open-stream');
 const { replaceBoardFile, recoverBoardFileIfMissing, cleanupBoardBackup } = require('./scripts/board-file-replace');
-const { pendingBadges, storeAfterLaunch, withoutBadge } = require('./scripts/new-badges');
+const { followsUpdate, pendingBadges, storeAfterLaunch, withoutBadge } = require('./scripts/new-badges');
 const { boardRenameFailureText, renameBoardFile } = require('./scripts/board-rename');
 const fs = require('fs').promises;
 const fsSync = require('fs');
@@ -818,7 +818,7 @@ let changelogCache = null;
 const WHATS_NEW_SECTION_KEYS = ['new', 'improved', 'fixed'];
 // Where to find a change and its caveat show in the app. An item's `details`
 // stays out: it is the long version, written for the GitHub release.
-const WHATS_NEW_ITEM_EXTRAS = ['where', 'note'];
+const WHATS_NEW_ITEM_EXTRAS = ['where', 'note', 'visual'];
 
 function normalizeWhatsNewItem(item) {
   if (typeof item === 'string') {
@@ -956,16 +956,20 @@ async function buildWhatsNewPayload({ current, lastSeen = null, currentOnly = fa
   };
 }
 
+// Settled by the first check of a run, before newBadgesForLaunch records it.
+let launchFollowsUpdate = null;
+
 async function evaluateWhatsNew() {
   const current = app.getVersion();
   const store = await loadWhatsNewStore();
   const lastSeen = store.lastSeenVersion ?? null;
+  launchFollowsUpdate ??= followsUpdate(store, current);
 
   if (lastSeen !== null && !semverGt(current, lastSeen)) {
     return { show: false };
   }
 
-  return buildWhatsNewPayload({ current, lastSeen });
+  return { ...await buildWhatsNewPayload({ current, lastSeen }), updated: launchFollowsUpdate };
 }
 
 async function getCurrentWhatsNew() {

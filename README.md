@@ -35,6 +35,7 @@
 |---|---|
 | **Collect** | Paste with **Ctrl+V**, drag files in, or snip part of your screen from any app. Images keep their full quality. |
 | **Arrange** | Move, resize, rotate and group. Press **P** to tidy the whole board in one go. |
+| **Read documents** | Drop in a PDF, Word or text file, read it beside your board, and keep the parts you need. |
 | **Write and draw** | Add text notes, checklists, pen and highlighter marks, and arrows that link images. |
 | **Compare** | Lay two images over each other to see exactly what changed. |
 | **Touch up** | Crop, flip, turn gray, pick colors, and paint out things you don't want. |
@@ -82,6 +83,12 @@ Select two images and click **Compare**. Drag the line to wipe between them, fad
 <p align="center">
   <img src="assets/readme/compare.png" width="1000" alt="Compare view wiping between a color photo and its grayscale copy, with Wipe, Onion and Difference buttons">
 </p>
+
+### Read documents beside your board
+
+Drop a PDF, Word (`.docx`) or text file onto a board and it becomes one card. Double-click the card to read it next to your images. Select text to add it as a note, or use **Clip area** to box a picture. Right-click a clip and choose **Show in document** to go back to its page.
+
+The whole document is saved inside your board file, so sharing the board shares it too. PDFs can be up to 25 MB and 200 pages.
 
 ### Snip from any app
 
@@ -146,7 +153,7 @@ Press **?** on a board, or open **Settings → Shortcuts**, to see them all.
 
 Each board is one `Name.refboard` file with all its images, notes, labels and layout inside. Move it, back it up, or send it like any other document. Saving only writes what changed, so it stays quick on big boards.
 
-Boards saved by RefBoard 2.1.2 or later need 2.1.2 or later to open. More in [how board files work](docs/BOARD_FILES.md).
+Boards saved by RefBoard 2.1.2 or later need 2.1.2 or later to open. Boards with documents need 2.5.0 or later: older versions open them but lose the documents when they save. More in [how board files work](docs/BOARD_FILES.md).
 
 ## For developers
 

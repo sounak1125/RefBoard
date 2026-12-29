@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import newBadges from './new-badges.js';
 
-const { BADGE_ID, badgesBetween, pendingBadges, storeAfterLaunch, withoutBadge } = newBadges;
+const { BADGE_ID, badgesBetween, followsUpdate, pendingBadges, storeAfterLaunch, withoutBadge } = newBadges;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = name => readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n');
 const ids = list => list.map(badge => badge.id);
@@ -55,6 +55,14 @@ assert.deepEqual(storeAfterLaunch({ lastRunVersion: '2.4.0', badges: waiting }, 
 assert.equal(storeAfterLaunch({ lastSeenVersion: '2.2.0', lastRunVersion: '2.2.0', other: 1 }, changelog, '2.3.0').other, 1,
   'every other key in the store survives');
 assert.equal(storeAfterLaunch({}, changelog, 'not-a-version'), null, 'a version it cannot read changes nothing');
+
+/* What's New may open itself only for someone who had RefBoard before. */
+assert.equal(followsUpdate({}, '2.5.0'), false, 'a fresh install is not an update');
+assert.equal(followsUpdate({ lastRunVersion: '2.4.0' }, '2.5.0'), true, 'the last run was older, and What\'s New was never dismissed');
+assert.equal(followsUpdate({ lastRunVersion: '2.5.0' }, '2.5.0'), false);
+assert.equal(followsUpdate({ lastSeenVersion: '2.4.0', lastRunVersion: '2.5.0' }, '2.5.0'), true, 'updated and run, but What\'s New not seen yet');
+assert.equal(followsUpdate({ lastSeenVersion: '2.5.0', lastRunVersion: '2.5.0' }, '2.5.0'), false, 'seen');
+assert.equal(followsUpdate({ lastSeenVersion: '2.6.0' }, '2.5.0'), false, 'going back is not an update');
 
 /* Seeing a badge. */
 const store = storeAfterLaunch({ lastRunVersion: '2.2.1' }, changelog, '2.3.0');
