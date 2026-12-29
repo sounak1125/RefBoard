@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, ipcMain, dialog, clipboard, ClipboardItem, shell, nativeImage, WebContentsView, View, screen, net, globalShortcut, desktopCapturer, session: electronSession } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, clipboard, ClipboardItem, shell, nativeImage, WebContentsView, View, screen, net, globalShortcut, desktopCapturer, protocol, session: electronSession } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const { scanBoardHandle, readBoardImageBytes, readBoardImageBytesFromHandle, readBoardPreview, rewriteBoardFilePreview } = require('./scripts/board-open-stream');
 const { replaceBoardFile, recoverBoardFileIfMissing, cleanupBoardBackup } = require('./scripts/board-file-replace');
@@ -28,8 +28,12 @@ const snipGeometry = require('./scripts/snip-geometry');
 const { normalizeAccelerator, normalizeSnipShortcut, acceleratorLabel } = require('./scripts/snip-shortcut');
 const { snipFileName } = require('./scripts/snip-name');
 const { registerBoardExportIpc } = require('./scripts/board-export-main');
+const { registerDocScheme, handleDocScheme, isDocReaderUrl, dropsDocument } = require('./scripts/doc-protocol');
 
 if (!app.requestSingleInstanceLock()) app.quit();
+
+// Chromium only takes new schemes before the app is ready.
+registerDocScheme(protocol);
 
 const windows = new Set();
 const MAX_BOARD_WINDOWS = 4;
@@ -452,6 +456,8 @@ function hookSessionPermissions(ses) {
 function attachWebContentsSafety(win, wc, { windowId, role }) {
   if (!wc || wc.isDestroyed()) return;
   wc.on('will-navigate', e => e.preventDefault());
+  // The only frame in a board is the document reader, and it stays on its own page.
+  wc.on('will-frame-navigate', e => { if (!e.isMainFrame && !isDocReaderUrl(e.url)) e.preventDefault(); });
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.on('before-input-event', (e, input) => {
     if (input.type !== 'keydown') return;
@@ -736,6 +742,16 @@ function inpaintRuntimeDir() {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'onnxruntime-web')
     : path.join(__dirname, 'node_modules', 'onnxruntime-web', 'dist');
+}
+
+/* The document reader's libraries, kept outside the asar the same way. */
+function docReaderDirs() {
+  const shipped = path.join(process.resourcesPath, 'doc-reader');
+  return {
+    scripts: path.join(__dirname, 'scripts'),
+    pdfjs: app.isPackaged ? path.join(shipped, 'pdfjs') : path.join(__dirname, 'node_modules', 'pdfjs-dist'),
+    mammoth: app.isPackaged ? shipped : path.join(__dirname, 'node_modules', 'mammoth'),
+  };
 }
 
 /* A dev run also accepts the bake-off's copy of the model, so the tool can be
@@ -1434,7 +1450,10 @@ function setupIpc() {
       let converted = null;
       if (session.mode === 'append') {
         const garbage = containerGarbageBytes(written.size, images, written.indexLength);
-        if (shouldCompactContainer(written.size, garbage, compactMinBytes ? { minBytes: compactMinBytes } : {})) {
+        // A document taken off the board leaves the file now, not whenever
+        // enough dead bytes have piled up: the file may be sent to someone.
+        const droppedDocument = dropsDocument(session.existing.values(), new Set(images.map(image => image.id)));
+        if (droppedDocument || shouldCompactContainer(written.size, garbage, compactMinBytes ? { minBytes: compactMinBytes } : {})) {
           // The new file is complete before it replaces the old, so a crash
           // anywhere in here leaves a readable board.
           images = (await rebuildContainer(session.target, {
@@ -2936,6 +2955,7 @@ app.on('open-file', (e, filePath) => {
 });
 
 app.whenReady().then(async () => {
+  handleDocScheme(protocol, docReaderDirs());
   const argvPath = extractArgvBoardPath(process.argv);
   if (argvPath) pendingOpenPath = argvPath;
   sweepDragOutStaging();

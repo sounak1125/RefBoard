@@ -161,3 +161,6 @@ jobs:
         run: npm run test:whats-new-smoke
       - name: New badges smoke
         run: npm run test:new-badges-smoke
+
+      - name: Documents smoke
+        run: npm run test:documents-smoke

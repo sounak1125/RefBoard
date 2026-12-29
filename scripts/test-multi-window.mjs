@@ -75,7 +75,7 @@ assert.match(html, /if \(await isMultiBoardWindow\(\)\) return;/, 'blob pruning 
 assert.match(html, /if \(db && !\(await isMultiBoardWindow\(\)\)\) await dbClear\('historyBlobs'\);/, 'a new window must not wipe the pixel-edit undo history another window still uses');
 assert.match(html, /SESSION_META_KEY/, 'each window must keep its own session meta key');
 assert.match(html, /async function ensureImageBlobForSave\(im\)/, 'saves must rebuild missing blobs from resident bitmaps');
-assert.match(html, /const blob = await ensureImageBlobForSave\(im\);/, 'streamed board saves must use the recovery path');
+assert.match(html, /const blob = doc \? doc\.blob : await ensureImageBlobForSave\(im\);/, 'streamed board saves must use the recovery path');
 assert.match(html, /if \(stored && im\.blob === blob && !\(await isMultiBoardWindow\(\)\)\) im\.blob = null;/, 'multi-window mode must keep resident originals for save');
 
 console.log('multi-window contract tests passed');

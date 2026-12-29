@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Document</title>
+<link rel="stylesheet" href="/pdfjs/web/pdf_viewer.css">
+<link rel="stylesheet" href="/doc-reader.css">
+</head>
+<body>
+<header id="bar">
+  <span id="name"></span>
+  <span class="group" id="pager" hidden>
+    <input id="page" inputmode="numeric" autocomplete="off" aria-label="Page"><span id="pages"></span>
+  </span>
+  <span class="group">
+    <button type="button" id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+    <button type="button" id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+  </span>
+  <button type="button" id="clip" class="wide" aria-pressed="false" title="Drag a box around a picture to add it to the board" hidden>
+    <svg viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/></svg>
+    <span>Clip area</span>
+  </button>
+  <button type="button" id="close" title="Close (Esc)" aria-label="Close document"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</header>
+<main id="stage">
+  <div id="pdf" tabindex="0" hidden><div id="viewer" class="pdfViewer"></div></div>
+  <div id="flow" tabindex="0" hidden><article id="paper"></article></div>
+  <p id="note" role="status">Opening…</p>
+</main>
+<footer id="hint" hidden></footer>
+<div id="pick" hidden>
+  <button type="button" id="pickAdd">Add to board</button>
+  <button type="button" id="pickCopy">Copy</button>
+</div>
+<script type="module" src="/doc-reader.mjs"></script>
+</body>
+</html>

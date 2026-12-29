@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 assert.ok(
-  html.includes("async function addImages(blobs, atBoardPos, { sourceUrl = '' } = {})"),
+  html.includes("async function addImages(blobs, atBoardPos, { sourceUrl = '', fields = null } = {})"),
   'addImages must accept the originating URL',
 );
 assert.ok(

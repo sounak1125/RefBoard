@@ -1,0 +1,86 @@
+/* The document reader's own page (see doc-protocol.js). The board sends its
+   theme colours over when it opens a document; these are the fallbacks. */
+:root{
+  --void:#0d0f11; --surface-1:#191d21; --surface-2:#20262b; --surface-3:#293138;
+  --line:rgba(255,255,255,.10); --line-strong:rgba(255,255,255,.18);
+  --txt:#f3f5f7; --mut:#b4bbc2; --acc:#91b7dc; --acc-contrast:#0b141c;
+  --doc-zoom:1;
+}
+*{ box-sizing:border-box; }
+html,body{ height:100%; margin:0; overflow:hidden; }
+body{
+  display:flex; flex-direction:column; background:var(--void); color:var(--txt);
+  font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; user-select:none;
+}
+[hidden]{ display:none !important; }
+
+#bar{
+  flex:none; display:flex; align-items:center; gap:6px; height:44px; padding:0 8px 0 14px;
+  background:var(--surface-1); border-bottom:1px solid var(--line);
+}
+#name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.group{ display:flex; align-items:center; gap:2px; flex:none; }
+#pager{ margin-right:4px; color:var(--mut); font-variant-numeric:tabular-nums; }
+#page{
+  width:38px; height:26px; padding:0 4px; text-align:center; font:inherit; color:var(--txt);
+  background:var(--surface-2); border:1px solid var(--line); border-radius:7px;
+}
+#pages{ padding:0 4px; white-space:nowrap; }
+button{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  height:30px; min-width:30px; padding:0; border:0; border-radius:8px;
+  background:transparent; color:var(--mut); font:inherit; cursor:pointer;
+}
+button.wide{ padding:0 10px; }
+button:hover{ background:var(--surface-3); color:var(--txt); }
+button[aria-pressed="true"]{ background:var(--acc); color:var(--acc-contrast); }
+button:focus-visible, #page:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
+svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+@media (max-width:460px){ #clip span{ display:none; } #clip{ padding:0; } }
+
+#stage{ position:relative; flex:1; min-height:0; }
+#pdf, #flow{ position:absolute; inset:0; overflow:auto; outline:none; }
+#note{
+  position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); margin:0;
+  max-width:80%; text-align:center; color:var(--mut);
+}
+#hint{
+  flex:none; padding:7px 14px; border-top:1px solid var(--line);
+  background:var(--surface-1); color:var(--mut); font-size:12px;
+}
+
+/* pdf.js pages: a plain gap between them instead of its own borders. */
+.pdfViewer{ --page-margin:10px auto; padding:2px 0; }
+.pdfViewer .page{ margin:10px auto; box-shadow:0 2px 14px rgba(0,0,0,.35); }
+.textLayer ::selection{ background:rgba(60,130,240,.32); }
+
+#pdf.clipping, #pdf.clipping *{ cursor:crosshair !important; user-select:none !important; }
+#pdf.clipping .textLayer{ pointer-events:none; }
+.clip-box{
+  position:absolute; z-index:10; pointer-events:none; border:1.5px solid #2f7cf6;
+  background:rgba(47,124,246,.14); box-shadow:0 0 0 1px rgba(255,255,255,.7);
+}
+
+#paper{
+  width:min(760px, calc(100% - 32px)); margin:16px auto; padding:44px 52px;
+  background:#fff; color:#1b1e24; border-radius:3px; box-shadow:0 2px 14px rgba(0,0,0,.35);
+  font-size:calc(15px * var(--doc-zoom)); line-height:1.6; user-select:text; overflow-wrap:anywhere;
+}
+#paper.plain{ white-space:pre-wrap; font-family:"Cascadia Mono",Consolas,"Segoe UI",monospace; font-size:calc(13.5px * var(--doc-zoom)); }
+#paper ::selection, #paper::selection{ background:rgba(60,130,240,.32); }
+#paper :is(h1,h2,h3,h4){ line-height:1.25; margin:1.1em 0 .5em; }
+#paper > :first-child{ margin-top:0; }
+#paper p{ margin:0 0 .8em; }
+#paper table{ border-collapse:collapse; margin:0 0 1em; }
+#paper :is(td,th){ border:1px solid #cfd3da; padding:5px 9px; vertical-align:top; }
+#paper img{ max-width:100%; cursor:copy; border-radius:3px; }
+#paper img:hover{ outline:2px solid #2f7cf6; outline-offset:2px; }
+
+#pick{
+  position:fixed; z-index:20; display:flex; gap:2px; padding:3px;
+  background:var(--surface-2); border:1px solid var(--line-strong); border-radius:10px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+}
+#pick button{ height:28px; padding:0 10px; color:var(--txt); }
+#pickAdd{ background:var(--acc); color:var(--acc-contrast) !important; font-weight:600; }
+#pickAdd:hover{ background:var(--acc); filter:brightness(1.08); }

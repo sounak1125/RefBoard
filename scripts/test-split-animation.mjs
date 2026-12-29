@@ -241,6 +241,7 @@ function rendererFunctions(names) {
   };
   const c = vm.createContext({
     canvas, splitContentWidth: 1200, splitAnimating: true, splitActive: true,
+    docReader: null, docPanelWidth: 0,
     splitDragging: false, BOARD_PANE: 'primary', innerWidth: 1200, innerHeight: 800,
     devicePixelRatio: 2, chromeLeft: () => 0, titlebarH: () => 34,
     document: {
@@ -249,7 +250,7 @@ function rendererFunctions(names) {
     },
     invalidate: () => { redraws++; },
   });
-  vm.runInContext(rendererFunctions(['boardLayoutSize', 'boardCanvasSize', 'resize']), c);
+  vm.runInContext(rendererFunctions(['paneWidth', 'paneLimit', 'layoutDocPanel', 'boardLayoutSize', 'boardCanvasSize', 'resize']), c);
   function assertRasterScale() {
     assert.equal(canvas.width / parseFloat(canvas.style.width), 2, 'the raster stays at native DPI instead of stretching');
     assert.equal(canvas.height / parseFloat(canvas.style.height), 2);
