@@ -1,26 +1,27 @@
 {
-  "headline": "Trace palette colors to the image",
-  "summary": "Extract palette now marks each color's spot on the image, and Compare puts Reset where you need it.",
+  "headline": "Read PDFs beside your board",
+  "summary": "Drop in a PDF, Word or text file and keep the parts you need.",
   "sections": {
     "new": [
       {
-        "title": "Palette guide",
-        "description": "Numbered markers show where each color came from. Click a color to copy its hex code.",
-        "where": "Selection bar, with one image selected",
-        "details": "Hover a color in the guide to light up its spot on the image. Esc hides the guide, and the same button or the right-click menu brings it back. Deleting the swatches keeps the guide.",
-        "badge": "palette-guide"
+        "title": "Documents on your board",
+        "description": "Add a PDF, Word or text file as one card. Double-click the card to read it.",
+        "where": "Drop a file on a board, or click Add",
+        "note": "Older versions lose the document on save. Open these boards in 2.5.0 or later.",
+        "details": "PDFs can be up to 25 MB and 200 pages, Word files up to 25 MB, and text files (.txt, .md) up to 2 MB. The document is stored inside the .refboard file, so sharing the board shares it too. Deleting its card takes it out of the file on the next save.",
+        "badge": "documents",
+        "visual": "documents"
+      },
+      {
+        "title": "Clip text and pictures",
+        "description": "Select text, or drag a box with Clip area, and it lands on your board.",
+        "details": "You can also drag or copy text onto the board. PDF clips are redrawn at up to 300 dpi, and Clip area works on scanned pages too. Right-click a clip and choose Show in document to go back to its page."
       }
     ],
     "improved": [
       {
-        "title": "Truer palette colors",
-        "description": "Picks the subject's colors over a plain backdrop, each from a real spot in the image.",
-        "details": "Before, a swatch could be an average of several areas, a color that appears nowhere in the image. The swatch row now matches the image's width."
-      },
-      {
-        "title": "Compare: Reset where you need it",
-        "description": "Reset shows under the image once you move B, and keeps your zoom and wipe.",
-        "details": "The info strip under Wipe, Onion and Difference is gone. Reset nudge keeps the zoom, the wipe position and the onion opacity, and stays on screen while you zoom or pan."
+        "title": "A reason when a file can't be added",
+        "description": "Dropping a file RefBoard can't open now says so, instead of doing nothing."
       }
     ],
     "fixed": []

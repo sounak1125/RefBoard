@@ -61,6 +61,7 @@ Commands in this guide run from the repository root on Windows. Release builds c
    | `note` (optional) | 90 characters | App, and GitHub as "Note:" |
    | `details` (optional) | No limit | GitHub only |
    | `badge` (optional) | A lowercase id with dashes | App only, as a "New" badge |
+   | `visual` (optional) | An id from `scripts/whats-new-visuals.mjs` | App only, as a moving picture |
 
    Use `where` to say where a feature lives and `note` for something people must know first, such as a download or a version requirement. Anything longer goes in `details`. The limits live in `scripts/release-notes-rules.mjs` and apply to 2.2.0 and later; older releases keep the notes they shipped with.
 
@@ -68,6 +69,8 @@ Commands in this guide run from the repository root on Windows. Release builds c
 
    - a button or a row (selection bar, Settings, Labels panel): add `data-badge="<id>"` to it;
    - a right-click menu item: add its label and id to `MENU_ITEM_BADGES`.
+
+   `visual` acts the feature out with a small drawn board. Keep it for a release's main feature, and put it on the first `new` item: when an update leads with one, What's New opens by itself the first time the person is on Home. It does not open for a fresh install or over a board. Without a `visual`, the update shows the Home card as usual.
 
    Use one id per control, and only on changes people should go and try. `npm test` fails if a note names an id that no control has. Who sees which badges is decided in `scripts/new-badges.js`: people who update see the badges of every release since the version they ran before, a fresh install sees none, and a later update that brings no badges keeps the ones still waiting until the next minor version.
 

@@ -1,7 +1,7 @@
 {
   "name": "refboard",
   "productName": "RefBoard",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "A fast, clean moodboard and reference app. Made by Sounak.",
   "author": "Sounak",
   "license": "MIT",
@@ -140,6 +140,7 @@
       "scripts/recent-works.js",
       "scripts/landing-search.mjs",
       "scripts/whats-new-view.mjs",
+      "scripts/whats-new-visuals.mjs",
       "scripts/new-badges.js",
       "scripts/win32-zorder.js",
       "scripts/win32-shell-notify.js",

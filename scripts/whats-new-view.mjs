@@ -7,6 +7,9 @@
 
 // New features shown as tiles under the lead; any more fold away with the rest.
 export const WHATS_NEW_TILES = 4;
+// A lead that shows its picture leaves room for one row of them, or none when
+// several releases are merged and the folded list is long anyway.
+export const WHATS_NEW_TILES_WITH_VISUAL = 2;
 // Changes the Home card names before it switches to a count.
 export const WHATS_NEW_CARD_LINES = 3;
 
@@ -44,8 +47,11 @@ export function planWhatsNew(payload) {
   // The window leads with the first new feature, else the first improvement.
   // The next few new features get tiles; everything else folds into one row.
   const lead = news[0] || improved[0] || null;
-  const tiles = news.slice(1, 1 + WHATS_NEW_TILES);
-  const rest = [...news.slice(1 + WHATS_NEW_TILES), ...improved.filter(entry => entry !== lead), ...fixed];
+  const visual = lead?.item.visual || '';
+  const merged = Number(payload?.releaseCount) > 1;
+  const tileCount = !visual ? WHATS_NEW_TILES : merged ? 0 : WHATS_NEW_TILES_WITH_VISUAL;
+  const tiles = news.slice(1, 1 + tileCount);
+  const rest = [...news.slice(1 + tileCount), ...improved.filter(entry => entry !== lead), ...fixed];
 
   // The Home card names the first few changes and counts the rest. A release
   // of fixes alone says it updated and what it fixed, with nothing to open.
@@ -74,6 +80,9 @@ export function planWhatsNew(payload) {
 
   return {
     fixesOnly,
+    // A picture is only worth making if it is seen, so it does not wait behind
+    // the Home card. Only after an update: a new user has nothing to compare.
+    opensItself: !!visual && payload?.updated === true,
     card,
     window: {
       kicker: `What's new in ${version}`,
@@ -85,7 +94,7 @@ export function planWhatsNew(payload) {
       restTitle: rest.length ? foldedTitle(rest) : '',
       // With nothing to lead with, the fixes are the whole story, so they start open.
       restOpen: !lead,
-      showVersions: Number(payload?.releaseCount) > 1,
+      showVersions: merged,
       notesUrl: typeof payload?.notesUrl === 'string' ? payload.notesUrl : '',
     },
   };
