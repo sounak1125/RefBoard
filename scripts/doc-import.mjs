@@ -150,8 +150,18 @@ export function wrapNoteText(text, columns = DOC_NOTE_COLUMNS) {
 }
 
 /** A selection in the reader to the text of a note. */
-export function docTextToNote(text, kind) {
-  return wrapNoteText(kind === 'pdf' ? reflowPdfText(text) : text);
+export function docTextToNote(text, kind, columns = DOC_NOTE_COLUMNS) {
+  return wrapNoteText(kind === 'pdf' ? reflowPdfText(text) : text, columns);
+}
+
+const NOTE_CHAR_PX = 7.6;     // a wide average for note text at its 15 px
+const NOTE_PADDING_PX = 40;
+const NOTE_COLUMNS_MIN = 30;
+
+/** How wide a note may be to fit `roomPx` of screen beside the card. */
+export function noteColumnsFor(roomPx) {
+  const fits = Math.floor((Number(roomPx) - NOTE_PADDING_PX) / NOTE_CHAR_PX);
+  return Math.min(DOC_NOTE_COLUMNS, Math.max(NOTE_COLUMNS_MIN, Number.isFinite(fits) ? fits : DOC_NOTE_COLUMNS));
 }
 
 const overlaps = (a, b, gap) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x
@@ -159,11 +169,11 @@ const overlaps = (a, b, gap) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x
 
 /**
  * Where a clip goes: beside the document's card, stacked downwards, in the
- * first gap that is on screen and free. With no such gap it lands in the
- * middle of the view. All boxes are in board units.
+ * first gap that is on screen and free. With none on screen it still goes under
+ * the last one beside the card, and the caller brings it into view: a clip
+ * never lands on top of the card or another clip. All boxes are in board units.
  */
 export function docClipPosition(size, anchor, view, occupied, gap = 24) {
-  const centre = { x: view.x + (view.w - size.w) / 2, y: view.y + (view.h - size.h) / 2 };
   const taken = (occupied || []).filter(b => overlaps(b, view, 0));
   const start = anchor && overlaps(anchor, view, 0)
     ? { x: anchor.x + anchor.w + gap, y: Math.max(anchor.y, view.y + gap) }
@@ -182,5 +192,11 @@ export function docClipPosition(size, anchor, view, occupied, gap = 24) {
     if (!Number.isFinite(next) || next <= x) break;
     x = next;
   }
-  return centre;
+  let y = start.y;
+  for (let step = 0; step < 2000; step++) {
+    const hits = (occupied || []).filter(b => overlaps({ x: start.x, y, w: size.w, h: size.h }, b, gap * 0.99));
+    if (!hits.length) break;
+    y = Math.max(y + 1e-6, Math.min(...hits.map(b => b.y + b.h + gap)));
+  }
+  return { x: start.x, y };
 }

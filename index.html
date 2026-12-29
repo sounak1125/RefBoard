@@ -3543,6 +3543,8 @@ html.pane-secondary #docPanel{ top:0 !important; }
 /* `translate` adds to whatever offset or transform each of these already has. */
 body.doc-open :is(#minimap, #minimapToggle, #splitToggle, #status){ translate:calc(-1 * var(--doc-w)) 0; }
 body.doc-open :is(#selbar, #toast, #saveToast, #paletteGuide){ translate:calc(var(--doc-w) / -2) 0; }
+/* Taller than a small window: the menu scrolls rather than lose its first items. */
+#ctxmenu{ max-height:calc(100vh - 16px); overflow-y:auto; scrollbar-width:thin; }
 </style>
 <script>
 try {
@@ -4734,6 +4736,7 @@ import {
   docSizeProblem,
   docTextToNote,
   isDocumentMime,
+  noteColumnsFor,
   unsupportedFilesMessage,
 } from './scripts/doc-import.mjs';
 import {
@@ -11921,25 +11924,44 @@ function parseDocText(raw) {
   } catch { return null; }
 }
 
-function clipSpotFor(clip) {
+const openDocCard = () => state.items.find(it => it.docId && it.docId === docReader?.docId);
+
+function placeClip(clip) {
   const [x, y] = toBoard(0, 0);
   const { w, h } = boardSize();
-  const view = { x, y, w: w / state.view.s, h: h / state.view.s };
-  const card = state.items.find(it => it.docId && it.docId === docReader?.docId);
-  return docClipPosition(clip, card ? boundsOf(card) : null, view,
-    state.items.filter(it => it !== clip && !isGroupItem(it) && !isAnnotationItem(it)).map(boundsOf), 24 / state.view.s);
+  const s = state.view.s;
+  const card = openDocCard();
+  Object.assign(clip, docClipPosition(clip, card ? boundsOf(card) : null, { x, y, w: w / s, h: h / s },
+    state.items.filter(it => it !== clip && !isGroupItem(it) && !isAnnotationItem(it)).map(boundsOf), 24 / s));
+  // No room on screen: move the board just enough to show it. A clip larger
+  // than the view keeps its top left corner in sight.
+  const edge = 16;
+  const shift = (from, size, room) => Math.max(Math.min(0, room - edge - (from + size)), edge - from) || 0;
+  const left = clip.x * s + state.view.tx, top = clip.y * s + state.view.ty;
+  const dx = left < edge || left + clip.w * s > w - edge ? shift(left, clip.w * s, w) : 0;
+  const dy = top < edge || top + clip.h * s > h - edge ? shift(top, clip.h * s, h) : 0;
+  if (dx || dy) panView(dx, dy);
+}
+
+/* Screen pixels to the right of the open document's card. */
+function roomBesideDocCard() {
+  const card = openDocCard();
+  const { w } = boardSize();
+  if (!card) return w;
+  const b = boundsOf(card);
+  return w - ((b.x + b.w) * state.view.s + state.view.tx) - 24;
 }
 
 const clipFields = at => docReader ? { clipDocId: docReader.docId, clipAt: Number(at) || 0 } : {};
 
 function addDocTextNote({ text, kind, at }, pos) {
   if (typeof text !== 'string' || text.length > DOC_CLIP_TEXT_MAX) return;
-  const body = docTextToNote(text, kind);
+  const body = docTextToNote(text, kind, pos ? undefined : noteColumnsFor(roomBesideDocCard()));
   if (!body || !pasteTextAsNote(body, pos)) return;
   // pasteTextAsNote has just pushed it; both changes are one undo step.
   const note = state.items.at(-1);
   Object.assign(note, clipFields(at));
-  if (!pos) Object.assign(note, clipSpotFor(note));
+  if (!pos) placeClip(note);
   invalidateWorkspaceBBox(); scheduleSave(); invalidate();
   toast('Text added to the board');
 }
@@ -11953,7 +11975,7 @@ async function addDocImageClip({ bytes, mime, at, shownW, shownH }) {
   // As large on the board as it was in the reader.
   const k = Math.min(1, (Number(shownW) / state.view.s) / it.w, (Number(shownH) / state.view.s) / it.h) || 1;
   it.w *= k; it.h *= k;
-  Object.assign(it, clipSpotFor(it));
+  placeClip(it);
   invalidateWorkspaceBBox(); scheduleSave(); invalidate();
   toast('Picture added to the board');
 }
@@ -21514,7 +21536,7 @@ function showMenu(x, y, hitItem) {
   menuEl.classList.add('show');
   const r = menuEl.getBoundingClientRect();
   menuEl.style.left = Math.min(x, paneLimit() - r.width - 8) + 'px';
-  menuEl.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+  menuEl.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
 }
 
 const settingsSelectControls = [];

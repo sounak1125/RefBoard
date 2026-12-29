@@ -12,7 +12,8 @@
  *  10. .docx, .txt and .md open too; a script in a .docx does not run;
  *  11. files RefBoard cannot use are refused with a reason, not ignored.
  *
- * Set REFBOARD_SMOKE_SHOT_DIR to save screenshots.
+ * Set REFBOARD_SMOKE_SHOT_DIR to save screenshots, and REFBOARD_SMOKE_SIZE
+ * (1024x700) to run it in a window that size: CI's is smaller than most.
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -193,8 +194,12 @@ try {
     await until('startup', () => board.run('!!window.RefBoard?.startupComplete').catch(() => false));
   };
   await prepare();
-  await board.send('Browser.getWindowForTarget').then(({ windowId }) =>
-    board.send('Browser.setWindowBounds', { windowId, bounds: { width: 1440, height: 900 } })).catch(() => {});
+  const wanted = /^(\d+)x(\d+)$/.exec(process.env.REFBOARD_SMOKE_SIZE || '');
+  if (wanted) {
+    await board.send('Emulation.setDeviceMetricsOverride', { width: Number(wanted[1]), height: Number(wanted[2]), deviceScaleFactor: 0, mobile: false });
+    await delay(500);
+  }
+  console.log(`  window ${await board.run('innerWidth+"x"+innerHeight')}`);
   if (shotDir) await mkdir(shotDir, { recursive: true });
 
   const shoot = async name => {
@@ -287,7 +292,7 @@ try {
   const [px, py] = panel;
   const lines = await reader.run(`[...document.querySelectorAll('.page[data-page-number="1"] .textLayer span')].filter(s=>s.textContent.trim()).map(s=>{const r=s.getBoundingClientRect();return [s.textContent,r.left,r.top,r.right,r.bottom];})`);
   const firstLine = lines.find(l => l[0].startsWith('The warm')), lastLine = lines.find(l => l[0].startsWith('eyes stay'));
-  await drag([px + firstLine[1] + 1, py + (firstLine[2] + firstLine[4]) / 2], [px + lastLine[3] - 1, py + (lastLine[2] + lastLine[4]) / 2]);
+  await drag([px + firstLine[1] + 1, py + (firstLine[2] + firstLine[4]) / 2], [px + lastLine[3] - 0.25, py + (lastLine[2] + lastLine[4]) / 2]);
   const pick = await until('the Add to board button', () => reader.run(`(()=>{const p=document.querySelector('#pick');if(p.hidden)return null;const r=document.querySelector('#pickAdd').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`));
   await shoot('3-selection.png');
   await press(px + pick[0], py + pick[1]);
@@ -299,6 +304,9 @@ try {
   assert.equal(note.clipDocId, card.docId);
   assert.equal(note.clipAt, 1);
   assert.ok(note.x > card.x + card.w && Math.abs(note.y - card.y) < 1, `the first clip sits beside the card, level with its top (${note.y} vs ${card.y})`);
+  const onScreen = it => board.run(`(()=>{const v=RefBoard.state.view,r=document.querySelector('#board').getBoundingClientRect(),i=RefBoard.state.items.find(i=>i.id===${JSON.stringify(it.id)});
+    const l=i.x*v.s+v.tx,t=i.y*v.s+v.ty;return l>=0&&t>=0&&(l+i.w*v.s<=r.width+1||i.w*v.s>r.width)&&(t+i.h*v.s<=r.height+1||i.h*v.s>r.height);})()`);
+  assert.equal(await onScreen(note), true, 'the note is in sight');
   step('selected text becomes a wrapped note');
 
   // 5. a picture
@@ -320,6 +328,7 @@ try {
   for (const [a, b] of [[card, note], [card, picture], [note, picture]]) {
     assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, 'clips land clear of each other and the card');
   }
+  assert.equal(await onScreen(picture), true, 'the picture is in sight');
   step('a boxed area becomes a sharp picture');
   await shoot('4-clips.png');
 
@@ -432,7 +441,8 @@ try {
   step('a mixed drop lines up');
 
   // Esc in the reader closes it and gives the board its width back.
-  await reader.run(`dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))`);
+  // The reader is gone before it could answer, so do not wait for one.
+  await reader.run(`dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))`).catch(() => {});
   await until('the reader to close', async () => (await board.run('RefBoard.docReaderStateForTest()')) === null);
   assert.equal(await board.run('document.querySelector("#board").getBoundingClientRect().width'), before);
   assert.equal(await board.run('document.querySelectorAll("iframe").length'), 0);

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
   DOC_LIMITS, DOC_NOTE_COLUMNS, decodeText, docClipPosition, docKindOf, docMimeOf, docSizeProblem,
-  docTextToNote, isDocumentMime, reflowPdfText, unsupportedFilesMessage, wrapNoteText,
+  docTextToNote, isDocumentMime, noteColumnsFor, reflowPdfText, unsupportedFilesMessage, wrapNoteText,
 } from './doc-import.mjs';
 
 const require = createRequire(import.meta.url);
@@ -73,7 +73,18 @@ for (let i = 0; i < 8; i++) occupied.push({ ...docClipPosition(size, card, view,
 for (const [i, a] of occupied.entries()) for (const b of occupied.slice(i + 1)) {
   assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, 'clips never cover each other while there is room');
 }
-assert.deepEqual(docClipPosition({ w: 2000, h: 150 }, card, view, [card]), { x: -500, y: 325 }, 'too wide for a gap: the middle of the view');
+// No room on screen: still beside the card and clear of everything, never on top.
+assert.deepEqual(docClipPosition({ w: 2000, h: 150 }, card, view, [card]), { x: 374, y: 50 }, 'too wide for the view');
+const small = { x: 0, y: 0, w: 560, h: 700 };
+const pile = [card];
+for (let i = 0; i < 12; i++) pile.push({ ...docClipPosition({ w: 230, h: 120 }, card, small, pile), w: 230, h: 120 });
+for (const [i, a] of pile.entries()) for (const b of pile.slice(i + 1)) {
+  assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, 'a small window never piles clips up');
+}
+assert.equal(noteColumnsFor(900), DOC_NOTE_COLUMNS);
+assert.ok(noteColumnsFor(400) < DOC_NOTE_COLUMNS && noteColumnsFor(400) > 30, 'a note narrows to the room it has');
+assert.equal(noteColumnsFor(100), 30, 'but not to a ribbon');
+assert.equal(noteColumnsFor(NaN), DOC_NOTE_COLUMNS);
 assert.deepEqual(docClipPosition(size, { x: 9000, y: 0, w: 10, h: 10 }, view, []), { x: 24, y: 24 }, 'card off screen');
 
 /* ---------- the private address ---------- */
