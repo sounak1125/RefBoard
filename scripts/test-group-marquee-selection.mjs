@@ -31,6 +31,7 @@ const context = {
   state: { items },
   byId,
   isGroupItem: item => item?.kind === 'group',
+  isStoryboard: item => !!item?.storyboard,
   isGroupableItem: item => item?.kind === 'image' || item?.kind === 'note',
   groupItems: () => items.filter(item => item.kind === 'group'),
   childrenOfGroup: gid => items.filter(item => item.groupId === gid),
@@ -41,6 +42,7 @@ const context = {
   layout: {
     queryRect: (x, y, w, h) => items.filter(item => item.kind !== 'group'
       && item.x < x + w && item.x + item.w > x && item.y < y + h && item.y + item.h > y),
+    groups: () => items.filter(item => item.kind === 'group'),
   },
   effectiveHitItem: item => item,
   // No tag filter: everything on the board is selectable.
@@ -50,6 +52,13 @@ const context = {
 vm.runInNewContext(`${extractFunction('marqueeSelectionIds')}; this.marqueeSelectionIds = marqueeSelectionIds;`, context);
 
 const ids = value => [...value].sort();
+
+// A storyboard is hit by its own rectangle, text and empty shots included.
+items.push({ id: 'sb', kind: 'group', storyboard: {}, x: 0, y: 500, w: 300, h: 200 },
+  { id: 'sb-a', kind: 'image', groupId: 'sb', x: 10, y: 510, w: 80, h: 45 });
+assert.deepEqual(ids(context.marqueeSelectionIds(200, 600, 220, 620)), ['sb'], 'a marquee over its text takes the storyboard');
+assert.deepEqual(ids(context.marqueeSelectionIds(0, 490, 100, 530)), ['sb'], 'and over a picture it takes the storyboard, not the picture');
+assert.deepEqual(ids(context.marqueeSelectionIds(301, 500, 400, 700)), [], 'beside it takes nothing');
 
 assert.deepEqual(
   ids(context.marqueeSelectionIds(0, 0, 100, 50)),

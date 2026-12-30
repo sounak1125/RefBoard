@@ -26,6 +26,9 @@ export function createSpatialIndex({
   bounds,
   isGroup = () => false,
   groupIdOf = it => it?.groupId || null,
+  // A group that is content in itself (a storyboard) returns its rectangle, so
+  // the content bounds cover it; it is still listed with the groups.
+  ownBounds = () => null,
   minCell = 64,
   maxCell = 1 << 16,
 } = {}) {
@@ -67,6 +70,11 @@ export function createSpatialIndex({
       if (isGroup(it)) {
         groupList.push(it);
         entries.set(it, { x: 0, y: 0, w: 0, h: 0, z, group: true });
+        const own = ownBounds(it);
+        if (own) {
+          x1 = Math.min(x1, own.x); y1 = Math.min(y1, own.y);
+          x2 = Math.max(x2, own.x + own.w); y2 = Math.max(y2, own.y + own.h);
+        }
         continue;
       }
       const b = bounds(it);
@@ -94,7 +102,7 @@ export function createSpatialIndex({
         }
       }
     }
-    if (boxes.length) content = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+    if (Number.isFinite(x1)) content = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 
     // Cells about twice the typical item, so most items touch one to four cells.
     const typical = boxes.length ? edgeSum / boxes.length : 256;

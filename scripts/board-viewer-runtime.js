@@ -8,7 +8,8 @@
  *
  * Every user string reaches the page through textContent or a CSSOM property,
  * never through markup. With payload.print set (the PDF export) it draws the
- * board at a fixed scale on one page and shows no UI.
+ * board at a fixed scale on one page and shows no UI. With payload.sheet it
+ * prints one storyboard on A4 pages instead.
  *
  * window.__refboardViewerReady resolves once every image has decoded.
  */
@@ -254,7 +255,45 @@
     }
     return out;
   }
+  /* A storyboard arrives as wrapped lines and boxes in its own units. */
+  function buildStoryboard(it) {
+    var b = it.sb;
+    var n = el('div', 'rb-it rb-sb', board);
+    n.style.left = it.x + 'px';
+    n.style.top = it.y + 'px';
+    n.style.width = b.w + 'px';
+    n.style.height = b.h + 'px';
+    n.style.transform = 'scale(' + b.scale + ')';
+    n.style.background = b.frame;
+    n.style.borderRadius = b.r + 'px';
+    n.style.boxShadow = 'inset 0 0 0 1px ' + b.border;
+    if (P.gray) n.style.filter = 'grayscale(1)';
+    function box(r, color) {
+      var d = el('div', '', n);
+      d.style.cssText = 'left:' + r[0] + 'px;top:' + r[1] + 'px;width:' + r[2] + 'px;height:' + r[3] + 'px';
+      d.style.background = color;
+    }
+    b.slots.forEach(function (r) { box(r, b.slot); });
+    b.rules.forEach(function (r) { box(r, b.rule); });
+    b.icons.forEach(function (i) {
+      var s = svgEl('svg', n);
+      s.setAttribute('viewBox', '0 0 24 24');
+      s.style.cssText = 'left:' + i[0] + 'px;top:' + i[1] + 'px;width:' + i[2] + 'px;height:' + i[2] + 'px';
+      addPath(s, { d: 'M4 5h16v11H11l-4 4v-4H4z', stroke: b.icon, width: 2 });
+    });
+    b.texts.forEach(function (t) {
+      var d = el('div', '', n);
+      if (t.right) d.style.right = (b.w - t.x) + 'px';
+      else d.style.left = t.x + 'px';
+      d.style.top = t.y + 'px';
+      d.style.font = t.weight + ' ' + t.size + 'px/' + t.lh + 'px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
+      d.style.color = t.c;
+      d.textContent = t.s;
+    });
+    return n;
+  }
   function buildGroup(it) {
+    if (it.sb) return buildStoryboard(it);
     var n = el('div', 'rb-it rb-group' + (it.locked ? ' locked' : ''), board);
     n.style.setProperty('--gx', it.x);
     n.style.setProperty('--gy', it.y);
@@ -322,6 +361,82 @@
       }
       step();
     });
+  }
+
+  /* ---------------- a storyboard on A4 pages (PDF) ---------------- */
+  function buildSheet(S) {
+    root.classList.add('rb-sheet');
+    var cols = S.tpl === 'vertical' ? 6 : S.tpl === 'list' ? 1 : 3;
+    var pages = [], page = null, grid = null;
+    function newPage() {
+      page = el('section', 'rb-page', doc.body);
+      var head = el('header', '', page);
+      el('h1', '', head).textContent = S.title;
+      el('span', '', head).textContent = S.summary;
+      grid = el('div', 'rb-rows', page);
+      pages.push(page);
+    }
+    function cell(s, row) {
+      var c = el('article', S.tpl, row);
+      var pic = el('div', 'rb-pic', c);
+      if (s.img != null) {
+        var cr = s.crop, cw = Math.max(1e-6, cr[2] - cr[0]), ch = Math.max(1e-6, cr[3] - cr[1]);
+        var img = el('img', '', pic);
+        img.alt = '';
+        img.style.width = 100 / cw + '%';
+        img.style.height = 100 / ch + '%';
+        img.style.left = -cr[0] / cw * 100 + '%';
+        img.style.top = -cr[1] / ch * 100 + '%';
+        if (s.fx || s.fy) pic.style.transform = 'scale(' + (s.fx ? -1 : 1) + ',' + (s.fy ? -1 : 1) + ')';
+        if (s.gray) pic.style.filter = 'grayscale(1)';
+        if (imgNodes[s.img]) imgNodes[s.img].push(img);
+      }
+      var top = el('div', 'rb-top', c);
+      el('strong', '', top).textContent = String(s.n);
+      el('span', 'rb-cam', top).textContent = s.camera;
+      el('span', '', top).textContent = s.sec ? s.sec + ' s' : '';
+      el('p', '', c).textContent = s.action;
+      if (s.talk || S.tpl === 'list') el('p', 'rb-talk', c).textContent = s.talk ? '\u201c' + s.talk + '\u201d' : '';
+    }
+    newPage();
+    for (var i = 0; i < S.shots.length; i += cols) {
+      var row = el('div', 'rb-row', grid);
+      row.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
+      S.shots.slice(i, i + cols).forEach(function (s) { cell(s, row); });
+      if (grid.scrollHeight <= grid.clientHeight) continue;
+      if (grid.children.length > 1) { newPage(); grid.appendChild(row); }
+      // One row taller than a page: shrink it rather than lose its last lines.
+      if (grid.scrollHeight > grid.clientHeight) row.style.zoom = String(Math.max(0.2, grid.clientHeight / grid.scrollHeight));
+    }
+    pages.forEach(function (p, i) { el('footer', '', p).textContent = 'Page ' + (i + 1) + ' of ' + pages.length; });
+  }
+  if (P.sheet) {
+    stage.remove();
+    var sheetCss = el('style', '', doc.head);
+    sheetCss.textContent = '@page{size:297mm 210mm;margin:0}'
+      + 'html.rb-sheet,html.rb-sheet body{height:auto;overflow:visible;background:#fff!important}'
+      + '.rb-page{position:relative;width:297mm;height:209.8mm;padding:40px 48px 44px;display:flex;flex-direction:column;overflow:hidden;break-after:page;color:#16191f;font:13.5px/1.42 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}'
+      + '.rb-page:last-of-type{break-after:auto}'
+      + '.rb-page header{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding-bottom:16px;color:#4d5665}'
+      + '.rb-page h1{margin:0;font-size:22px;font-weight:600;line-height:1.2;color:#16191f}'
+      + '.rb-page footer{position:absolute;right:48px;bottom:20px;color:#4d5665;font-size:11.5px}'
+      + '.rb-rows{flex:1;min-height:0;overflow:hidden}'
+      + '.rb-row{display:grid;gap:22px;padding-bottom:18px}'
+      + '.rb-page article{min-width:0;overflow-wrap:anywhere}'
+      + '.rb-page p{margin:3px 0 0;white-space:pre-wrap}'
+      + '.rb-pic{position:relative;overflow:hidden;aspect-ratio:16/9;background:#e9ecf1}'
+      + '.rb-pic img{position:absolute;display:block;max-width:none}'
+      + '.rb-top{display:flex;align-items:baseline;gap:8px;padding-top:7px;color:#4d5665}'
+      + '.rb-top strong{font-size:15px;font-weight:600;color:#16191f}.rb-cam{flex:1}'
+      + '.rb-talk{font-weight:600}'
+      + '.vertical{font-size:11.5px}.vertical .rb-pic{aspect-ratio:9/16}.vertical .rb-top{flex-wrap:wrap;justify-content:space-between;gap:0 8px}.vertical .rb-cam{order:3;flex:1 0 100%}'
+      + '.list{display:grid;grid-template-columns:142px 230px 1fr 1fr;gap:18px;border-top:1px solid #d5dae2;padding-top:10px}'
+      + '.list .rb-top{padding:0;flex-wrap:wrap;align-content:start}.list p{margin:0}';
+    buildSheet(P.sheet);
+    loadImages().then(function (results) {
+      resolveReady({ ok: true, images: results.length, failed: results.filter(function (r) { return r === null; }).length, pages: doc.querySelectorAll('.rb-page').length });
+    }, function (err) { resolveReady({ ok: false, error: String(err) }); });
+    return;
   }
 
   /* ---------------- print (PDF) ---------------- */

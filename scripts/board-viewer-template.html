@@ -70,6 +70,8 @@ body{ font-family:var(--font-display); color:var(--ui-fg); -webkit-text-size-adj
   #rb-brand{ font-size:10.5px; padding:4px 8px; }
   #rb-zoom button{ min-width:30px; }
 }
+.rb-sb{ transform-origin:0 0; user-select:text; -webkit-user-select:text; }
+.rb-sb > *{ position:absolute; white-space:pre; overflow:visible; }
 html.rb-print, html.rb-print body{ overflow:hidden; }
 html.rb-print #rb-stage{ position:absolute; cursor:default; }
 @media print{ .rb-ui, #rb-save{ display:none !important; } }

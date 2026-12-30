@@ -202,6 +202,7 @@ const isAnnot = it => it?.kind === 'arrow' || it?.kind === 'ink';
  *     noteMetrics(it)-> { eff, lineH, padX, padY, gutter }  board units
  *     groupBox(it)   -> board bbox of the group's children, or null
  *     groupKids(it)  -> ids of the group's children
+ *     storyboard(it) -> a storyboard's drawn parts (storyboard.mjs), or null
  *     boundsOf(it)   -> rotated bbox of an item (images, notes, ink)
  *     annotation-geometry: arrowGeometry, arrowBounds, smoothPolyline,
  *       inkStrokeOutline, highlighterWidth, annotationHaloColor
@@ -286,6 +287,7 @@ export function buildViewerPayload({ items = [], options = {}, board = {}, helpe
     const box = h.groupBox(it);
     if (!box) continue;
     const kids = (h.groupKids ? h.groupKids(it) : []).map(String);
+    const sb = h.storyboard ? h.storyboard(it) : null;
     extent.push(box);
     groups.push({
       t: 'group', id: String(it.id), x: r2(box.x), y: r2(box.y), w: r2(box.w), h: r2(box.h),
@@ -293,6 +295,7 @@ export function buildViewerPayload({ items = [], options = {}, board = {}, helpe
       name: String(it.name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 48),
       locked: it.locked ? 1 : 0,
       kids: kids.filter(id => idToOut.has(id)),
+      ...(sb ? { sb } : {}),
     });
   }
 
