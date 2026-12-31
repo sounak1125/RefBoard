@@ -75,10 +75,17 @@ async function launch(name, store) {
     app.cdp = await attach(port);
     await app.cdp.send('Page.enable');
     await app.cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-    // Asked again and again, not once for as long as it takes: the page can still
-    // be replaced while it starts, and that destroys whatever was being asked.
-    await waitFor(() => app.cdp.run('!!window.RefBoard?.startupComplete').catch(() => false), 'startup', 150);
-    await app.cdp.run(`window.__nbErrors=[];window.addEventListener('error',e=>window.__nbErrors.push(e.message));true`);
+    // The page can still be swapping documents when its target appears (CI saw
+    // "Execution context was destroyed" here), so poll across that first.
+    for (let i = 0; i < 300; i++) {
+      if (await app.cdp.run('!!(window.RefBoard && window.RefBoard.startupComplete)').catch(() => false)) break;
+      await delay(50);
+    }
+    await app.cdp.run(`(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));
+      for(let i=0;i<300&&!(window.RefBoard&&window.RefBoard.startupComplete);i++)await wait(50);
+      if(!window.RefBoard?.startupComplete)throw new Error('startup did not complete');
+      window.__nbErrors=[];window.addEventListener('error',e=>window.__nbErrors.push(e.message));
+      return true;})()`);
   } catch (err) {
     await app.close();
     throw err;

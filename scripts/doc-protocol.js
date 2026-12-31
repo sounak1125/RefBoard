@@ -95,15 +95,18 @@ const DOCUMENT_TYPES = new Set([
   'text/markdown',
 ]);
 
+/* A sound on a board is stored the same way and leaves the file the same way. */
+const isAttachedFile = type => DOCUMENT_TYPES.has(type) || type.startsWith('audio/');
+
 /**
- * True when this save leaves out a document the file still holds. A deleted
+ * True when this save leaves out a document or sound the file still holds. A deleted
  * image waits in the file as dead bytes until a compaction is worth it; a
  * deleted document must not, since "I removed the contract" has to be true of
  * the file the user then sends.
  */
 function dropsDocument(existing, keptIds) {
   const kept = keptIds instanceof Set ? keptIds : new Set(keptIds || []);
-  return [...(existing || [])].some(record => DOCUMENT_TYPES.has(String(record?.type || '')) && !kept.has(record.id));
+  return [...(existing || [])].some(record => isAttachedFile(String(record?.type || '')) && !kept.has(record.id));
 }
 
 module.exports = {
