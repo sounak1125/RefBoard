@@ -303,19 +303,133 @@ try {
     await run(`(()=>{const g=RefBoard.storyboardsForTest()[0],c=document.querySelector('#board').getBoundingClientRect(),s=Math.min(c.width*.86/g.w,(c.height-170)/g.h);
       Object.assign(RefBoard.state.view,{s,tx:c.width/2-(g.x+g.w/2)*s,ty:80-g.y*s});RefBoard.invalidate();})()`);
     await delay(100);
-    const f = tpl === 'list' ? b.shots[2].cap : b.shots[2].cap;
-    await press(await on(f, tpl === 'list' ? 0.1 : 0.5, 0.5));
-    assert.equal(await run('document.activeElement.closest("#sbEditor")!==null'), true, `${tpl}: a click on text edits it`);
-    // The fields lie over the caption they edit.
-    const box = await run('(()=>{const r=document.querySelector("#sbEditor").getBoundingClientRect();return [r.left,r.top];})()');
-    const cap = await on(f, 0, 0);
-    // Zoomed out it lifts off the board to stay readable, and only has to be on screen.
-    const lifted = await run('document.querySelector("#sbEditor").classList.contains("lifted")');
-    assert.ok(Math.abs(box[1] - cap[1]) < 2 && (lifted ? box[0] >= 0 : Math.abs(box[0] - cap[0]) < 14), `${tpl}: editor at ${box}, caption at ${cap}`);
+    await key('Escape');
+    await press(await on(b.shots[2].cap, tpl === 'list' ? 0.1 : 0.5, 0.5));
+    assert.equal(await run('document.activeElement.closest("#sbEditor")?.id'), 'sbEditor', `${tpl}: a click on text edits it`);
+    if (tpl === 'list') assert.equal(await run('document.activeElement.dataset.f'), 'action', 'the column that was clicked');
     await shoot(`5-${tpl}.png`);
     await key('Escape');
   }
   step('templates swap without losing anything');
+
+  /* The card with the open shot's text: one size, on screen, beside the picture. */
+  const card = () => run(`(()=>{const e=document.querySelector('#sbEditor'),r=e.getBoundingClientRect(),c=document.querySelector('#board').getBoundingClientRect(),
+    bar=document.querySelector('#selbar').getBoundingClientRect();
+    return {shown:getComputedStyle(e).display!=='none',l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height,
+      pane:{l:c.left,t:Math.max(c.top,bar.bottom),r:innerWidth,b:innerHeight}};})()`);
+  /* Zooms so one storyboard unit is `zoom` pixels, with the picture's centre at fx, fy of the window. */
+  const look = async (pic, zoom, fx, fy) => {
+    await run(`(()=>{const v=RefBoard.state.view,k=RefBoard.storyboardsForTest()[0].scale,s=${zoom}/k;
+      Object.assign(v,{s,tx:innerWidth*${fx}-(${pic.x + pic.w / 2})*s,ty:innerHeight*${fy}-(${pic.y + pic.h / 2})*s});RefBoard.invalidate();})()`);
+    await delay(80);
+    const [l, t] = await on(pic, 0, 0), [r, b2] = await on(pic, 1, 1);
+    return { l, t, r, b: b2 };
+  };
+  const checkCard = (what, c, pic) => {
+    const { pane } = c;
+    assert.ok(c.shown, `${what}: the card is shown`);
+    assert.ok(c.l >= pane.l && c.t >= pane.t && c.r <= pane.r && c.b <= pane.b, `${what}: the card is on screen (${JSON.stringify(c)})`);
+    const roomX = pane.r - pane.l >= c.w + 16, roomY = pane.b - pane.t >= c.h + 16;
+    const room = (roomX && (pane.b - pic.b >= c.h + 16 || pic.t - pane.t >= c.h + 16)) || (roomY && (pane.r - pic.r >= c.w + 16 || pic.l - pane.l >= c.w + 16));
+    const over = Math.min(c.r, pic.r) - Math.max(c.l, pic.l) > 1 && Math.min(c.b, pic.b) - Math.max(c.t, pic.t) > 1;
+    assert.ok(!room || !over, `${what}: the card leaves the picture clear (card ${JSON.stringify(c)}, picture ${JSON.stringify(pic)})`);
+  };
+  const fields = () => run(`[...document.querySelectorAll('#sbEditor [data-f]')].map(e=>e.dataset.f)`);
+  let size = null;
+  for (const tpl of ['vertical', 'list', 'wide']) {
+    await run('RefBoard.fitAll()');
+    await settle();
+    await key('Escape'); await key('Escape');
+    b = await board();
+    await press(await on(b.shots[2].pic));
+    await click(`#selbar [data-sb-tpl="${tpl}"]`);
+    b = await board();
+    assert.deepEqual(await fields(), ['camera', 'sec', 'action', 'talk'], 'one field order everywhere');
+    // Shot 3 ends a row of the wide template, and is an ordinary one in the others.
+    for (const zoom of [0.15, 0.4, 1, 2.5]) {
+      for (const [where, fx, fy] of [['middle', 0.5, 0.45], ['right edge', 0.93, 0.4], ['left edge', 0.07, 0.4], ['bottom edge', 0.5, 0.93], ['corner', 0.93, 0.93]]) {
+        const what = `${tpl} at ${zoom * 100}%, ${where}`;
+        const pic = await look(b.shots[2].pic, zoom, fx, fy);
+        const c = await card();
+        checkCard(what, c, pic);
+        size ||= c;
+        assert.ok(Math.abs(c.w - 340) < 0.5 && Math.abs(c.h - size.h) < 0.5, `${what}: ${c.w}x${c.h}, not one size`);
+        if (where === 'middle' || (where === 'corner' && zoom === 0.4)) await shoot(`5-${tpl}-${zoom * 100}-${where}.png`);
+      }
+    }
+    // Under the picture where there is room; a list row has its text beside it.
+    const pic = await look(b.shots[2].pic, 0.4, 0.4, 0.3);
+    const c = await card();
+    if (tpl === 'list') assert.ok(c.l >= pic.r && Math.abs(c.t - pic.t) < 8, `list: the card starts at the text (${JSON.stringify([c, pic])})`);
+    else assert.ok(Math.abs(c.l - pic.l) < 1.5 && Math.abs(c.t - pic.b - 8) < 1.5, `${tpl}: the card is under the picture (${JSON.stringify([c, pic])})`);
+  }
+  // The last shot, at the edges of the window.
+  b = await board();
+  await look(b.shots[5].pic, 0.4, 0.5, 0.5);
+  await key('Escape'); await key('Escape');
+  await press(await on(b.shots[5].pic));
+  for (const [fx, fy] of [[0.9, 0.9], [0.5, 0.95], [0.95, 0.5]]) checkCard(`last shot at ${fx}, ${fy}`, (await look(b.shots[5].pic, 0.4, fx, fy), await card()), await look(b.shots[5].pic, 0.4, fx, fy));
+  // Off screen it goes with its shot, unless something is being typed.
+  await look(b.shots[5].pic, 0.4, 0.5, 3);
+  assert.equal((await card()).shown, false, 'scrolled away, the card goes too');
+  await key('Enter');
+  checkCard('Enter on a shot out of view', await card(), { l: 0, t: 1e6, r: 0, b: 1e6 });
+  assert.equal(await run('document.activeElement.dataset.f'), 'action');
+  await look(b.shots[5].pic, 0.4, -2, 0.5);
+  checkCard('typing out of view', await card(), { l: -1e6, t: 0, r: -1e6, b: 0 });
+  await type(' Kept.');
+  assert.equal((await board()).shots[5].action, `${story[5][2]} Kept.`);
+  await key('Escape');
+  await delay(80);
+  assert.equal((await card()).shown, false, 'done typing, it goes');
+  await undo();
+  assert.deepEqual(texts(await board()), story);
+  // Typing more lines never moves the card to another side; a long text scrolls inside.
+  let at = await look(b.shots[5].pic, 0.4, 0.5, 0.5);
+  const tall = (await card()).h;
+  const height = await run('innerHeight');
+  at = await look(b.shots[5].pic, 0.4, 0.4, (height - 8 - tall - 8 - 10 - (at.b - at.t) / 2) / height);
+  await key('Enter');
+  const start = await card();
+  assert.ok(start.t >= at.b, 'under the picture, with 10px to spare');
+  for (let i = 0; i < 12; i++) {
+    await type('\nline');
+    const c = await card();
+    assert.ok(Math.abs(c.l - start.l) < 0.5, `line ${i + 1} left the card on its side`);
+    assert.ok(c.b <= height && c.t >= c.pane.t, `line ${i + 1} left it on screen`);
+  }
+  const area = () => run(`(()=>{const e=document.querySelector('#sbEditor [data-f="action"]');return {h:e.offsetHeight,top:e.scrollTop,room:e.scrollHeight-e.clientHeight,zoom:RefBoard.state.view.s};})()`);
+  let long = await area();
+  assert.ok(long.h <= 160 && long.room > 20 && long.top > long.room - 25, `a long text scrolls in its field (${JSON.stringify(long)})`);
+  await shoot('5-long.png');
+  const wheel = async deltaY => {
+    const p = await run(`(()=>{const r=document.querySelector('#sbEditor [data-f="action"]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`);
+    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p[0], y: p[1], deltaX: 0, deltaY });
+    await delay(350);
+    return area();
+  };
+  const up = await wheel(-400);
+  assert.ok(up.top < 1 && up.zoom === long.zoom, `the wheel scrolls the text (${JSON.stringify(up)})`);
+  assert.ok((await wheel(-40)).zoom > long.zoom, 'and zooms the board once the text is at its end');
+  await key('Escape');
+  await undo();
+  assert.deepEqual(texts(await board()), story);
+  // The storyboard's name is typed at one size too.
+  await key('Escape');
+  for (const zoom of [0.4, 1, 2.5]) {
+    await look(b.title, zoom, 0.4, 0.4);
+    await press(await on(b.title, 0.1));
+    const t = await run(`(()=>{const e=document.querySelector('#sbTitleEdit'),r=e.getBoundingClientRect();return {w:r.width,h:r.height,l:r.left,r:r.right,mid:r.top+r.height/2,on:document.activeElement===e};})()`);
+    const name = await on(b.title, 0, 0.5);
+    assert.ok(t.on && Math.abs(t.w - 300) < 0.5 && Math.abs(t.h - 30) < 0.5, `the name field at ${zoom}: ${JSON.stringify(t)}`);
+    assert.ok(Math.abs(t.mid - name[1]) < 1.5 && Math.abs(t.l - Math.max(8, name[0] - 8)) < 1.5, `is at the name (${JSON.stringify([t, name])})`);
+    if (zoom === 0.4) await shoot('5-name.png');
+    await key('Escape');
+  }
+  await key('Escape');
+  await run('RefBoard.fitAll()');
+  await settle();
+  step('the text card keeps one size and stays beside its picture');
 
   /* 5 ---------------------------------------------------------------- */
   b = await board();
@@ -331,6 +445,7 @@ try {
   assert.deepEqual(free.crop, { l: 0, t: 0, r: 1, b: 1 }, 'the picture is whole again');
   assert.equal('panelId' in free || 'sbBase' in free, false);
   await shoot('6-out.png');
+  await key('Escape');                           // the open shot's card floats over whatever is beside it
   await drag(await on(free), await on(b.shots[1].pic), () => shoot('7-in.png'));
   b = await checkFrames('picture in');
   assert.equal(b.shots.length, 6, 'it filled the empty shot instead of adding one');

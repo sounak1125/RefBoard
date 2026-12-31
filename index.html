@@ -504,45 +504,35 @@ body.board-active:not(.titlebar-revealed) #selbar{ top:var(--float-gap); }
 #sbPop svg .t{ fill:var(--dim); }
 #sbPop strong{ display:block; font-weight:600; }
 #sbPop span{ color:var(--mut); font-size:12px; }
-/* The open shot's text, laid over its caption on the board. Sizes are in the
-   storyboard's own units; the whole box is scaled to the zoom. */
-#sbEditor, #sbTitleEdit{ position:fixed; left:0; top:0; z-index:12; display:none; transform-origin:0 0; }
+/* The open shot's text: one small card beside its picture, the same size at
+   every zoom. Above the minimap, below the bars and their menus. */
+#sbEditor, #sbTitleEdit{ position:fixed; left:0; top:0; z-index:18; display:none; box-sizing:border-box; }
 #sbEditor{
-  grid-template-columns:auto minmax(0,1fr) auto; gap:4px; align-items:start;
-  padding:8px 7px 9px; background:var(--sbe-bg); color:var(--txt);
-  border-radius:0 0 8px 8px; box-shadow:0 0 0 var(--sbe-line) var(--acc); clip-path:inset(0 -8px -8px -8px);
+  grid-template-columns:auto minmax(0,1fr) auto; gap:6px; align-items:start;
+  width:340px; padding:9px; background:var(--surface-1); color:var(--txt);
+  border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 8px 24px var(--shadow);
   font:13px/19px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
 }
 #sbEditor.show{ display:grid; }
-#sbEditor.lifted{ border-radius:8px; clip-path:none; box-shadow:0 0 0 var(--sbe-line) var(--acc), 0 10px 30px rgba(0,0,0,.5); }
 #sbEditor textarea, #sbEditor input, #sbTitleEdit{
   box-sizing:border-box; width:100%; min-width:0; margin:0; border:1px solid var(--line); border-radius:6px;
   background:var(--workspace); color:var(--txt); font:inherit; outline:none;
   user-select:text; -webkit-user-select:text;
 }
-#sbEditor textarea{ display:block; padding:1px 4px; resize:none; overflow:hidden; field-sizing:content; min-height:23px; }
+#sbEditor textarea{
+  display:block; padding:3px 7px; resize:none; field-sizing:content; min-height:27px; max-height:min(160px, 22vh);
+  overflow:hidden auto; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
+}
 #sbEditor textarea:focus, #sbEditor input:focus, #sbTitleEdit:focus{ border-color:var(--acc); }
 #sbEditor ::placeholder, #sbTitleEdit::placeholder{ color:var(--dim); opacity:1; }
-.sbe-n{ padding:2px 1px 0 5px; font-size:15px; font-weight:600; }
-#sbEditor [data-f="camera"]{ font-size:12.5px; color:var(--mut); }
-.sbe-sec{ display:flex; align-items:center; gap:4px; padding-right:5px; font-size:12.5px; color:var(--mut); }
-#sbEditor .sbe-sec input{ width:30px; height:23px; padding:0 4px; color:var(--mut); text-align:right; }
-#sbEditor [data-f="action"], .sbe-talk{ grid-column:1 / -1; }
-.sbe-talk{ display:flex; gap:3px; padding-left:5px; }
-.sbe-talk svg{ flex:none; width:15px; height:15px; margin-top:4px; fill:none; stroke:var(--acc); stroke-width:2; stroke-linejoin:round; }
-#sbEditor.tpl-vertical .sbe-n{ grid-column:1 / 3; }
-#sbEditor.tpl-vertical [data-f="camera"]{ grid-row:2; grid-column:1 / -1; }
-/* The row's own ring already surrounds these. */
-#sbEditor.tpl-list{ gap:6px; padding:3px 0; }
-#sbEditor.tpl-list:not(.lifted){ box-shadow:none; border-radius:0; }
-#sbEditor.tpl-list :is(.sbe-n, .sbe-talk svg, .sbe-sec span){ display:none; }
-#sbEditor.tpl-list :is([data-f="action"], .sbe-talk, [data-f="camera"], .sbe-sec){ grid-row:1; }
-#sbEditor.tpl-list [data-f="action"]{ grid-column:1; }
-#sbEditor.tpl-list .sbe-talk{ grid-column:2; padding:0; }
-#sbEditor.tpl-list [data-f="camera"]{ grid-column:3; font-size:13px; }
-#sbEditor.tpl-list .sbe-sec{ grid-column:4; padding:0; font-size:13px; }
-#sbEditor.tpl-list .sbe-sec input{ width:100%; }
-#sbTitleEdit{ padding:0 7px; font:600 18px/26px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+.sbe-n{ min-width:18px; padding-top:4px; font-size:15px; font-weight:600; text-align:center; }
+.sbe-sec{ display:flex; align-items:center; gap:4px; color:var(--mut); }
+#sbEditor .sbe-sec input{ width:36px; height:27px; padding:0 6px; text-align:right; }
+#sbEditor [data-f="action"], .sbe-talk, .sbe-audio{ grid-column:1 / -1; }
+.sbe-talk{ display:flex; gap:6px; }
+.sbe-talk svg{ flex:none; width:15px; height:15px; margin:6px 0 0 2px; fill:none; stroke:var(--mut); stroke-width:2; stroke-linejoin:round; }
+.sbe-audio:empty{ display:none; }
+#sbTitleEdit{ width:300px; height:30px; padding:0 7px; font:600 16px/26px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
 #sbTitleEdit.show{ display:block; }
 
 /* The filter panel sits beside the toolbar rather than over the board: while
@@ -3988,6 +3978,7 @@ try {
   <label class="sbe-sec"><input data-f="sec" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Seconds" autocomplete="off"><span>s</span></label>
   <textarea data-f="action" rows="1" placeholder="What happens" aria-label="Action"></textarea>
   <div class="sbe-talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><textarea data-f="talk" rows="1" placeholder="Dialogue" aria-label="Dialogue"></textarea></div>
+  <div class="sbe-audio" id="sbeAudio"></div>
 </div>
 <input id="sbTitleEdit" type="text" maxlength="48" placeholder="Name this storyboard" aria-label="Storyboard name" autocomplete="off" spellcheck="false">
 
@@ -4876,7 +4867,7 @@ import {
   normalizeStoryboard,
   SB_EMPTY_SHOTS,
   SB_GRID,
-  SB_TEMPLATES,
+  SB_FIELDS,
   SB_W,
   shotListText,
   storyboardColors,
@@ -5748,7 +5739,8 @@ let sbTheme = {};
 const sbLayouts = new WeakMap();
 const sbTextWidths = new Map();
 const SHEET_IMAGE_EDGE = 1024;       // about 300 dpi for a third of an A4 page
-const SB_EDITOR_MIN_SCALE = 0.85;    // below this the open text lifts off the board to stay readable
+const SB_CARD_W = 340, SB_TITLE_W = 300;   // CSS pixels at every zoom
+let sbCardSpot = null;     // { shotId, side, key }: which side of the picture the open card is on
 
 function sbMeasure(text, font) {
   const key = font + '\n' + text;
@@ -6313,53 +6305,103 @@ function stepOutOfStoryboard() {
 const sbEditorEl = $('#sbEditor');
 const sbTitleEl = $('#sbTitleEdit');
 const sbField = name => sbEditorEl.querySelector(`[data-f="${name}"]`);
-const sbFieldOrder = tpl => (tpl === 'list' ? ['action', 'talk', 'camera', 'sec'] : ['camera', 'sec', 'action', 'talk']);
 
 function focusStoryboardField(name) {
-  positionStoryboardEditor();
+  positionStoryboardEditor(true);
   if (!sbEditorEl.classList.contains('show')) return;
   const input = sbField(name);
   input.focus({ preventScroll: true });
   input.setSelectionRange(input.value.length, input.value.length);
+  input.scrollTop = input.scrollHeight;
 }
 
-function positionStoryboardEditor() {
-  if (sbTitleGid) {
-    const g = byId(sbTitleGid);
-    if (!isStoryboard(g)) finishStoryboardTitle();
-    else {
-      const t = storyboardLayoutOf(g).title;
-      const k = g.storyboard.scale;
-      const [x, y] = canvasToClient(...toScreen(g.x + (t.x - 8) * k, g.y + t.y * k));
-      sbTitleEl.style.width = `${SB_W * 0.7}px`;
-      sbTitleEl.style.transform = `translate(${x}px,${y}px) scale(${k * state.view.s})`;
-    }
+/* The room open text has, in client pixels: the board pane under the selection
+   bar. `x`, `y` is the board's own corner. */
+function storyboardPane() {
+  const r = boardRect();
+  return {
+    x: r.left, y: r.top, left: r.left + 8, right: paneLimit() - 8,
+    top: Math.max(r.top, $('#selbar').getBoundingClientRect().bottom) + 8, bottom: Math.min(r.bottom, innerHeight) - 8,
+  };
+}
+
+/* A rect in storyboard units, in client pixels. */
+function storyboardClientRect(g, r, pane) {
+  const k = g.storyboard.scale;
+  const [x, y] = toScreen(g.x + r.x * k, g.y + r.y * k);
+  const left = pane.x + x, top = pane.y + y;
+  return { left, top, right: left + r.w * k * state.view.s, bottom: top + r.h * k * state.view.s };
+}
+
+/* These run every frame while text is open, so nothing is written twice. */
+function setStoryboardStyle(el, prop, value) {
+  if (el.style[prop] !== value) el.style[prop] = value;
+}
+
+/* Beside the picture, on the first side where the card can be whole without
+   covering it. */
+function placeStoryboardCard(g, shot, pane, w, h, held, focused) {
+  const pic = storyboardClientRect(g, shot.pic, pane);
+  const spots = {
+    under: [pic.left, pic.bottom + 8],
+    right: [pic.right + 8, pic.top],
+    left: [pic.left - 8 - w, pic.top],
+    above: [pic.left, pic.top - 8 - h],
+  };
+  let order = ['under', 'right', 'left', 'above'];
+  if (shot.cells) {
+    // A list row has its text on the right, from the Action column on.
+    const action = storyboardClientRect(g, { ...shot.cells.action, y: shot.y }, pane);
+    spots.right = [action.left, action.top];
+    order = ['right', 'under', 'left', 'above'];
   }
+  const put = (side, inset = 0) => [
+    Math.max(pane.left + inset, Math.min(spots[side][0], pane.right - inset - w)),
+    Math.max(pane.top + inset, Math.min(spots[side][1], pane.bottom - inset - h)),
+  ];
+  const clear = (side, inset) => {
+    const [x, y] = put(side, inset);
+    return x >= pic.right || x + w <= pic.left || y >= pic.bottom || y + h <= pic.top;
+  };
+  const key = [pic.left, pic.top, pic.right, pic.bottom, pane.left, pane.top, pane.right, pane.bottom].join();
+  // While typing only the card itself grows, and that alone never moves it to
+  // another side. Otherwise a new side needs room to spare, so a pan along the
+  // edge does not flip the card back and forth.
+  const side = held && focused && held.key === key ? held.side
+    : order.find(s => clear(s, held && s !== held.side ? 24 : 0)) || order.find(s => clear(s, 0)) || order[0];
+  sbCardSpot = { shotId: shot.id, side, key };
+  return put(side);
+}
+
+function positionStoryboardEditor(focusing = false) {
+  if (sbTitleGid && !isStoryboard(byId(sbTitleGid))) finishStoryboardTitle();
   const g = activeStoryboard();
   const shot = isStoryboard(g) && !g.locked ? storyboardLayoutOf(g).shots.find(s => s.id === sbActive.shotId) : null;
   const dragging = mode?.type === 'sbShot' && mode.pushed;
-  const show = !!shot && !dragging && !sbReframeId && !onLanding;
+  let show = !!shot && !dragging && !sbReframeId && !onLanding;
+  const pane = show || sbTitleGid ? storyboardPane() : null;
+  if (sbTitleGid) {
+    const board = byId(sbTitleGid);
+    const t = storyboardClientRect(board, storyboardLayoutOf(board).title, pane);
+    const w = Math.min(SB_TITLE_W, pane.right - pane.left);
+    const x = Math.max(pane.left, Math.min(t.left - 8, pane.right - w));
+    const y = Math.max(pane.top, Math.min((t.top + t.bottom) / 2 - 15, pane.bottom - 30));
+    setStoryboardStyle(sbTitleEl, 'width', `${w}px`);
+    setStoryboardStyle(sbTitleEl, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
+  }
+  const focused = focusing || sbEditorEl.contains(document.activeElement);
+  if (show && !focused) {
+    // Text being typed stays on screen; otherwise the card leaves with its shot.
+    const r = storyboardClientRect(g, shot, pane);
+    show = r.right > pane.x && r.left < pane.right + 8 && r.bottom > pane.y && r.top < pane.bottom + 8;
+  }
+  const held = sbEditorEl.classList.contains('show') && sbCardSpot?.shotId === shot?.id ? sbCardSpot : null;
   sbEditorEl.classList.toggle('show', show);
   if (!show) return;
-  const real = g.storyboard.scale * state.view.s;
-  const k = Math.max(real, SB_EDITOR_MIN_SCALE);
-  const { tpl } = g.storyboard;
-  const box = shot.cells ? { x: shot.cells.action.x, y: shot.cap.y, w: shot.cells.sec.x + shot.cells.sec.w - shot.cells.action.x, h: shot.cap.h } : shot.cap;
-  const [x, y] = canvasToClient(...toScreen(g.x + box.x * g.storyboard.scale, g.y + box.y * g.storyboard.scale));
-  sbEditorEl.classList.toggle('lifted', k > real * 1.001);
-  sbEditorEl.style.width = `${box.w}px`;
-  sbEditorEl.style.minHeight = k > real ? '' : `${box.h}px`;
-  sbEditorEl.style.gridTemplateColumns = shot.cells
-    ? ['action', 'talk', 'camera', 'sec'].map(f => `${shot.cells[f].w}px`).join(' ') : '';
-  sbEditorEl.style.setProperty('--sbe-line', `${2 / k}px`);
-  // A lifted box near the right edge still has to be on screen.
-  const left = k > real ? Math.max(8, Math.min(x, paneLimit() - box.w * k - 8)) : x;
-  sbEditorEl.style.transform = `translate(${left}px,${y}px) scale(${k})`;
-  if (sbEditorEl.dataset.tpl !== tpl) {
-    sbEditorEl.classList.remove(...SB_TEMPLATES.map(t => `tpl-${t}`));
-    sbEditorEl.classList.add(`tpl-${tpl}`);
-    sbEditorEl.dataset.tpl = tpl;
-  }
+  const w = Math.min(SB_CARD_W, pane.right - pane.left);
+  setStoryboardStyle(sbEditorEl, 'width', `${w}px`);
+  const [x, y] = placeStoryboardCard(g, shot, pane, w, sbEditorEl.offsetHeight, held, focused);
+  setStoryboardStyle(sbEditorEl, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
 }
 
 /* Puts the shot's text into the fields, leaving the one being typed in alone. */
@@ -6368,10 +6410,9 @@ function fillStoryboardEditor(g) {
   const shot = g.storyboard.shots[at];
   sbEditorEl.querySelector('.sbe-n').textContent = String(at + 1);
   sbEditorEl.setAttribute('aria-label', `Shot ${at + 1}`);
-  sbEditorEl.style.setProperty('--sbe-bg', storyboardColorsOf(g).frame);
   const same = sbEditorEl.dataset.shot === shot.id;
   sbEditorEl.dataset.shot = shot.id;
-  for (const f of sbFieldOrder(g.storyboard.tpl)) {
+  for (const f of SB_FIELDS) {
     const input = sbField(f);
     if (input.value !== shot[f] && !(same && document.activeElement === input)) input.value = shot[f];
   }
@@ -6616,12 +6657,18 @@ function setupStoryboards() {
     const nearest = [...sbEditorEl.querySelectorAll('[data-f]')].sort((a, b) => away(a) - away(b))[0];
     focusStoryboardField(nearest.dataset.f);
   });
+  // The wheel zooms the board, except over a long text that can still scroll.
+  sbEditorEl.addEventListener('wheel', e => {
+    const el = e.target.closest('textarea');
+    if (!el || e.ctrlKey) return;
+    if (e.deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) e.stopPropagation();
+  }, { passive: true });
   sbEditorEl.addEventListener('input', e => typeStoryboardField(e.target));
   sbEditorEl.addEventListener('keydown', e => {
     if (e.isComposing) return;
     const g = activeStoryboard();
     if (!g) return;
-    const order = sbFieldOrder(g.storyboard.tpl);
+    const order = SB_FIELDS;
     const at = order.indexOf(e.target.dataset.f);
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.target.blur(); }
     else if (e.key === 'Tab') {
