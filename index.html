@@ -484,26 +484,59 @@ body.board-active:not(.titlebar-revealed) #selbar{ top:var(--float-gap); }
 @media (max-width:800px){
   #selbar .tb.tb-text{ width:34px; padding:0; }
   #selbar .tb.tb-text span{ display:none; }
+  /* A storyboard has the most buttons; closer together they all fit 680 px. */
+  #selbar.sb-sel .tb:not(.tb-menu){ width:32px; }
+  #selbar.sb-sel .sep{ margin:0 1px; }
 }
 #selbar .tb.tb-text.on, #sStoryboard.open{ background:color-mix(in srgb, var(--acc) 22%, transparent); color:#fff; }
 #selbar .tb.tb-text.on::after, #sStoryboard.open::after{ display:none; }
 #selbar .sel-sb-only.tb:disabled{ opacity:.35; cursor:default; }
-#selbar .tb:focus-visible, #sbPop button:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
-#sbPop{
-  position:fixed; z-index:25; display:none; gap:6px; max-width:calc(100vw - 16px);
+/* The picture shape is information, so its text stays at every width. */
+#sSbShape{ flex:none; font:inherit; font-size:12.5px; white-space:nowrap; }
+#sSbShape.open{ background:color-mix(in srgb, var(--acc) 22%, transparent); color:#fff; }
+#sSbShape.open::after{ display:none; }
+#selbar .tb:focus-visible, :is(#sbPop, #sbShapePop) button:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
+#sbPop, #sbShapePop{
+  position:fixed; z-index:25; display:none; max-width:calc(100vw - 16px);
   background:var(--card); border:1px solid var(--line); border-radius:14px;
   padding:8px; box-shadow:0 8px 22px rgba(0,0,0,.3); backdrop-filter:blur(16px);
 }
-#sbPop.open{ display:flex; }
-#sbPop button{
-  flex:1 1 158px; width:158px; min-width:0; padding:12px; border:1px solid var(--line); border-radius:9px;
+#sbPop.open{ display:grid; grid-template-columns:repeat(3,minmax(0,158px)); gap:6px; }
+#sbShapePop{ width:410px; }
+#sbShapePop.open{ display:block; }
+#sbPop [data-sb-make]{
+  min-width:0; padding:12px; border:1px solid var(--line); border-radius:9px;
   background:var(--surface-2); color:var(--txt); font:inherit; text-align:left; cursor:pointer;
 }
-#sbPop button:hover{ border-color:var(--line-strong); background:var(--surface-3); }
+#sbPop [data-sb-make]:hover{ border-color:var(--line-strong); background:var(--surface-3); }
 #sbPop svg{ display:block; width:100%; height:auto; margin-bottom:10px; fill:color-mix(in srgb, var(--dim) 45%, transparent); }
 #sbPop svg .t{ fill:var(--dim); }
 #sbPop strong{ display:block; font-weight:600; }
-#sbPop span{ color:var(--mut); font-size:12px; }
+#sbPop [data-sb-make] span{ color:var(--mut); font-size:12px; }
+/* The picture shapes, the same in both popovers. */
+.sb-shapes{ grid-column:1 / -1; font-size:12.5px; }
+.sb-shapes-title{ padding:2px 4px 7px; color:var(--mut); }
+#sbPop .sb-shapes-title{ padding-top:6px; }
+.sb-shapes-row{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.sb-shapes button{
+  border:1px solid var(--line); border-radius:8px; background:var(--surface-2);
+  color:var(--mut); font:inherit; cursor:pointer;
+}
+.sb-shapes button:hover{ border-color:var(--line-strong); background:var(--surface-3); color:var(--txt); }
+.sb-shapes button.on{ border-color:var(--acc); background:color-mix(in srgb, var(--acc) 18%, var(--surface-2)); color:var(--txt); }
+.sb-shapes-row button{ display:grid; justify-items:center; gap:5px; min-width:0; padding:8px 2px 6px; }
+.sb-shape-box{ display:grid; place-items:center; height:24px; }
+.sb-shape-box i{ border:1.5px solid currentColor; border-radius:2px; }
+.sb-shapes form{ display:flex; align-items:center; gap:7px; padding:8px 0 0 4px; color:var(--mut); }
+.sb-shapes input{
+  flex:1; min-width:0; height:29px; padding:0 8px; border:1px solid var(--line); border-radius:7px;
+  background:var(--workspace); color:var(--txt); font:inherit; outline:none; user-select:text; -webkit-user-select:text;
+}
+.sb-shapes input:focus, .sb-shapes input.on{ border-color:var(--acc); }
+.sb-shapes input::placeholder{ color:var(--dim); opacity:1; }
+.sb-shapes form button{ height:29px; padding:0 13px; color:var(--txt); }
+.sb-shapes-error{ padding:6px 4px 1px; color:var(--danger); font-size:12px; }
+.sb-shapes-error:empty{ display:none; }
 /* The open shot's text: one small card beside its picture, the same size at
    every zoom. Above the minimap, below the bars and their menus. */
 #sbEditor, #sbTitleEdit{ position:fixed; left:0; top:0; z-index:18; display:none; box-sizing:border-box; }
@@ -3957,20 +3990,21 @@ try {
   </button>
 </div>
 
-<div id="sbPop" role="menu" aria-label="Storyboard template" aria-hidden="true">
-  <button type="button" role="menuitem" data-sb-make="wide">
+<div id="sbPop" role="dialog" aria-label="Make a storyboard" aria-hidden="true">
+  <button type="button" data-sb-make="wide">
     <svg viewBox="0 0 132 62" aria-hidden="true"><path d="M0 4h40v23H0zM46 4h40v23H46zM92 4h40v23H92z"/><path class="t" d="M0 33h34v4H0zM0 41h24v4H0zM46 33h38v4H46zM46 41h20v4H46zM92 33h30v4H92zM92 41h36v4H92z"/></svg>
     <strong>Wide</strong><span>16:9, text below</span>
   </button>
-  <button type="button" role="menuitem" data-sb-make="vertical">
+  <button type="button" data-sb-make="vertical">
     <svg viewBox="0 0 132 62" aria-hidden="true"><path d="M0 0h25v44H0zM35 0h25v44H35zM70 0h25v44H70zM105 0h25v44h-25z"/><path class="t" d="M0 49h25v4H0zM0 57h16v4H0zM35 49h20v4H35zM35 57h25v4H35zM70 49h25v4H70zM70 57h12v4H70zM105 49h22v4h-22zM105 57h18v4h-18z"/></svg>
     <strong>Vertical</strong><span>9:16, for reels</span>
   </button>
-  <button type="button" role="menuitem" data-sb-make="list">
+  <button type="button" data-sb-make="list">
     <svg viewBox="0 0 132 62" aria-hidden="true"><path d="M0 0h32v18H0zM0 22h32v18H0zM0 44h32v18H0z"/><path class="t" d="M40 4h52v4H40zM40 12h34v4H40zM100 4h32v4h-32zM40 26h44v4H40zM40 34h52v4H40zM100 26h24v4h-24zM40 48h50v4H40zM40 56h28v4H40zM100 48h30v4h-30z"/></svg>
     <strong>Shot list</strong><span>Picture left, text right</span>
   </button>
 </div>
+<div id="sbShapePop" role="dialog" aria-label="Picture shape" aria-hidden="true"></div>
 
 <div id="sbEditor" role="group" aria-label="Shot text">
   <span class="sbe-n"></span>
@@ -3992,6 +4026,9 @@ try {
   </button>
   <button class="tb tb-text sel-sb-only" data-sb-tpl="list" aria-label="Shot list" data-tip="Picture left, text right">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v5H3zM3 14h7v5H3zM13 5h8M13 8h5M13 15h8M13 18h5"/></svg><span>Shot list</span>
+  </button>
+  <button class="tb tb-menu sel-sb-only" id="sSbShape" data-tip="Picture shape" aria-haspopup="dialog" aria-expanded="false" aria-controls="sbShapePop">
+    <span>16:9</span><svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <span class="sep sel-sb-only"></span>
   <button class="tb sel-sb-only" id="sSbAdd" data-tip="Add a shot" aria-label="Add a shot">
@@ -4103,7 +4140,7 @@ try {
     <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <span class="sep sel-can-sb-only"></span>
-  <button class="tb tb-text sel-can-sb-only" id="sStoryboard" data-tip="Make a storyboard" aria-label="Make a storyboard" aria-haspopup="menu" aria-expanded="false" aria-controls="sbPop">
+  <button class="tb tb-text sel-can-sb-only" id="sStoryboard" data-tip="Make a storyboard" aria-label="Make a storyboard" aria-haspopup="dialog" aria-expanded="false" aria-controls="sbPop">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5"/></svg><span>Storyboard</span>
   </button>
   <span class="sep sel-group-only"></span>
@@ -4865,15 +4902,19 @@ import {
   drawStoryboardLayout,
   moveShot,
   normalizeStoryboard,
+  parseRatio,
   SB_EMPTY_SHOTS,
-  SB_GRID,
   SB_FIELDS,
+  SB_RATIOS,
   SB_W,
+  setStoryboardRatio,
+  setStoryboardTemplate,
   shotListText,
   storyboardColors,
   storyboardDrop,
   storyboardHit,
   storyboardLayout,
+  storyboardShape,
   storyboardSheet,
   storyboardViewerParts,
 } from './scripts/storyboard.mjs';
@@ -5756,7 +5797,7 @@ function sbMeasure(text, font) {
 }
 
 function storyboardLayoutOf(g) {
-  const key = JSON.stringify([g.name, g.storyboard.tpl, g.storyboard.shots]);
+  const key = JSON.stringify([g.name, g.storyboard.tpl, g.storyboard.ratio, g.storyboard.shots]);
   const cached = sbLayouts.get(g);
   if (cached?.key === key) return cached.layout;
   const result = storyboardLayout(g.storyboard, { title: g.name, measure: sbMeasure });
@@ -5768,7 +5809,6 @@ const storyboardColorsOf = g => storyboardColors(sbTheme, g.color);
 const singleSelectedItem = () => (state.sel.size === 1 ? byId([...state.sel][0]) : null);
 const storyboardAtItem = it => (isStoryboard(it) ? it : storyboardOf(it));
 const storyboardPicture = (g, shotId) => childrenOfGroup(g.id).find(it => it.panelId === shotId) || null;
-const storyboardAspect = g => (SB_GRID[g.storyboard.tpl] || SB_GRID.wide).aspect;
 const activeStoryboard = () => (sbActive ? byId(sbActive.gid) : null);
 
 function storyboardHasPicture(g) {
@@ -5886,8 +5926,8 @@ function clearSpotBelow(x, y, w, h, gap) {
   return y;
 }
 
-function createStoryboard({ x, y, scale, tpl, shots }) {
-  const g = normalizeItem({ id: uid(), kind: 'group', x, y, w: 40, h: 40, storyboard: { tpl, scale, shots } });
+function createStoryboard({ x, y, scale, tpl, ratio, shots }) {
+  const g = normalizeItem({ id: uid(), kind: 'group', x, y, w: 40, h: 40, storyboard: { tpl, ratio, scale, shots } });
   state.items.push(g);
   invalidateWorkspaceBBox();
   layoutStoryboard(g);
@@ -5905,7 +5945,7 @@ function announceStoryboard(g, message) {
   toast(message, entry ? { duration: 6000, actionLabel: 'Undo', onAction: () => { hideToast(); void undo(entry); } } : undefined);
 }
 
-function makeStoryboard(tpl) {
+function makeStoryboard(tpl, ratio) {
   closeStoryboardPop();
   const sources = storyboardSourceImages();
   if (!sources.length) { toast('Select images first'); return; }
@@ -5917,7 +5957,7 @@ function makeStoryboard(tpl) {
   const widths = sources.map(it => it.w).sort((a, b) => a - b);
   const scale = Math.max(bb.w, widths[widths.length >> 1] * 3) / SB_W;
   const shots = sources.map(() => createShot(uid()));
-  const g = createStoryboard({ x: bb.x, y: bb.y + bb.h, scale, tpl, shots });
+  const g = createStoryboard({ x: bb.x, y: bb.y + bb.h, scale, tpl, ratio, shots });
   // Copies: they share the stored picture, so this costs no space.
   const copies = sources.map((it, i) => {
     const copy = normalizeItem({ ...it, id: uid(), groupId: g.id, tags: [], clipDocId: undefined, clipAt: undefined });
@@ -6257,7 +6297,7 @@ function dropStoryboardShot(sx, sy) {
 function pictureSlack(it) {
   const g = storyboardOf(it);
   const im = images.get(it.imgId);
-  return g && im?.w > 0 ? coverSlack(it.sbBase || cropOf(it), im.w, im.h, storyboardAspect(g)) : { x: 0, y: 0 };
+  return g && im?.w > 0 ? coverSlack(it.sbBase || cropOf(it), im.w, im.h, storyboardShape(g.storyboard).aspect) : { x: 0, y: 0 };
 }
 
 function startReframe(it) {
@@ -6540,6 +6580,124 @@ function drawStoryboardUi() {
   ctx.restore();
 }
 
+/* ---------- picture shape ---------- */
+
+/* The named shapes and a field for any other, for both popovers. `pick` gets
+   a label that parseRatio made. Returns what sets the choices to a storyboard's
+   current shape (or to none). */
+function buildShapeChoices(host, title, pick) {
+  const add = (tag, cls, parent) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    parent.append(el);
+    return el;
+  };
+  const box = add('div', 'sb-shapes', host);
+  add('div', 'sb-shapes-title', box).textContent = title;
+  const row = add('div', 'sb-shapes-row', box);
+  const buttons = SB_RATIOS.map(label => {
+    const b = add('button', '', row);
+    b.type = 'button';
+    b.dataset.ratio = label;
+    const outline = add('i', '', add('span', 'sb-shape-box', b));
+    const { value } = parseRatio(label);
+    const w = Math.min(30, 22 * value);
+    outline.style.width = `${w}px`;
+    outline.style.height = `${w / value}px`;
+    add('span', '', b).textContent = label;
+    b.addEventListener('click', () => pick(label));
+    return b;
+  });
+  const form = add('form', '', box);
+  const custom = add('label', '', form);
+  custom.textContent = 'Custom';
+  const input = add('input', '', form);
+  input.id = custom.htmlFor = `${host.id}Custom`;
+  input.type = 'text';
+  input.maxLength = 24;
+  input.placeholder = '21:9 or 1920x800';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  add('button', '', form).textContent = 'Set';
+  const error = add('div', 'sb-shapes-error', box);
+  error.setAttribute('role', 'alert');
+  input.addEventListener('input', () => { error.textContent = ''; });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const ratio = parseRatio(input.value);
+    if (ratio) { pick(ratio.label); return; }
+    error.textContent = 'Type a shape between 1:4 and 4:1, like 21:9.';
+    input.focus();
+  });
+  return current => {
+    for (const b of buttons) {
+      b.classList.toggle('on', b.dataset.ratio === current);
+      if (current) b.setAttribute('aria-pressed', String(b.dataset.ratio === current));
+    }
+    const typed = current && !SB_RATIOS.includes(current);
+    input.classList.toggle('on', !!typed);
+    input.value = typed ? current : '';
+    error.textContent = '';
+  };
+}
+
+/* The board's own keys (arrows, Enter, F) must not act while one of the
+   popover's buttons has the focus. */
+function shapePopKeys(pop, close, opener) {
+  pop.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); opener.focus({ preventScroll: true }); }
+    else if (e.ctrlKey || e.metaKey) return;
+    e.stopPropagation();
+  });
+}
+
+function setStoryboardShape(g, ratio) {
+  closeStoryboardShapePop();
+  if (storyboardShape(g.storyboard).ratio !== ratio) editStoryboard(g, sb => setStoryboardRatio(sb, ratio));
+}
+
+let syncShapeChoices = null;   // marks the current shape in #sbShapePop
+let clearMakeChoices = null;   // the same for #sbPop, which has no current one
+
+function closeStoryboardShapePop() {
+  const pop = $('#sbShapePop');
+  if (!pop.classList.contains('open')) return;
+  pop.classList.remove('open');
+  pop.setAttribute('aria-hidden', 'true');
+  $('#sSbShape').classList.remove('open');
+  $('#sSbShape').setAttribute('aria-expanded', 'false');
+}
+
+/* `focus`: 'custom' for the field, 'current' for the shape in use, when opened by key. */
+function openStoryboardShapePop(focus = null) {
+  const g = singleSelectedGroup();
+  if (!isStoryboard(g) || g.locked) return;
+  const pop = $('#sbShapePop');
+  const btn = $('#sSbShape');
+  closeMenu();
+  syncShapeChoices(storyboardShape(g.storyboard).ratio);
+  pop.classList.add('open');
+  pop.setAttribute('aria-hidden', 'false');
+  btn.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
+  placePopNear(pop, btn);
+  if (!focus) return;
+  const input = pop.querySelector('input');
+  if (focus === 'custom') { input.focus({ preventScroll: true }); input.select(); }
+  else (pop.querySelector('button.on') || input).focus({ preventScroll: true });
+}
+
+function shapeMenuItems(g) {
+  const { ratio } = storyboardShape(g.storyboard);
+  const named = SB_RATIOS.includes(ratio);
+  return [
+    ...SB_RATIOS.map(r => ({ l: r, k: r === ratio ? '\u2713' : '', on: r === ratio, f: () => setStoryboardShape(g, r) })),
+    { sep: true },
+    { l: 'Custom\u2026', k: named ? '' : ratio, on: !named, f: () => openStoryboardShapePop('custom') },
+  ];
+}
+
 function closeStoryboardPop() {
   const pop = $('#sbPop');
   if (!pop?.classList.contains('open')) return;
@@ -6550,16 +6708,18 @@ function closeStoryboardPop() {
   invalidate();
 }
 
-function toggleStoryboardPop() {
+function toggleStoryboardPop(e) {
   const pop = $('#sbPop');
   const btn = $('#sStoryboard');
   if (pop.classList.contains('open')) { closeStoryboardPop(); return; }
   closeMenu();
+  clearMakeChoices(null);
   pop.classList.add('open');
   pop.setAttribute('aria-hidden', 'false');
   btn.classList.add('open');
   btn.setAttribute('aria-expanded', 'true');
   placePopNear(pop, btn);
+  if (e?.detail === 0) pop.querySelector('button').focus({ preventScroll: true });   // opened by key
   invalidate();
 }
 
@@ -6581,8 +6741,15 @@ function syncStoryboardUi(bar, g) {
   if (sbReframeId && picture?.id !== sbReframeId) sbReframeId = null;
   $('#sDel').dataset.tip = g ? (sbActive ? 'Remove shot  (Del)' : 'Delete storyboard  (Del)') : 'Delete  (Del)';
   $('#sDup').dataset.tip = sbActive ? 'Duplicate shot  (Ctrl+D)' : 'Duplicate  (Ctrl+D)';
+  if (!g || g.locked) closeStoryboardShapePop();
   if (!g) { sbEditorEl.classList.remove('show'); return; }
   syncStoryboardCount(g);
+  const { ratio } = storyboardShape(g.storyboard);
+  const shapeBtn = $('#sSbShape');
+  if (shapeBtn.firstElementChild.textContent !== ratio) closeStoryboardShapePop();   // undone while open
+  shapeBtn.firstElementChild.textContent = ratio;
+  shapeBtn.setAttribute('aria-label', `Picture shape: ${ratio}`);
+  shapeBtn.disabled = !!g.locked;
   const at = sbActive ? g.storyboard.shots.findIndex(s => s.id === sbActive.shotId) : -1;
   for (const b of bar.querySelectorAll('[data-sb-tpl]')) {
     const on = b.dataset.sbTpl === g.storyboard.tpl;
@@ -6631,13 +6798,32 @@ function setupStoryboards() {
   for (const b of document.querySelectorAll('#sbPop [data-sb-make]')) {
     b.addEventListener('click', () => makeStoryboard(b.dataset.sbMake));
   }
+  // A tall shape moves it to Vertical.
+  clearMakeChoices = buildShapeChoices($('#sbPop'), 'Or pick a shape', ratio => makeStoryboard('wide', ratio));
+  shapePopKeys($('#sbPop'), closeStoryboardPop, $('#sStoryboard'));
   $('#addStoryboardBtn').addEventListener('click', () => { closeAddFeatures(); addEmptyStoryboard(); });
   const withBoard = fn => () => { const g = singleSelectedGroup(); if (isStoryboard(g)) fn(g); };
   for (const b of document.querySelectorAll('#selbar [data-sb-tpl]')) {
     b.addEventListener('click', withBoard(g => {
-      if (g.storyboard.tpl !== b.dataset.sbTpl) editStoryboard(g, sb => { sb.tpl = b.dataset.sbTpl; });
+      if (g.storyboard.tpl !== b.dataset.sbTpl) editStoryboard(g, sb => setStoryboardTemplate(sb, b.dataset.sbTpl));
     }));
   }
+  const shapeBtn = $('#sSbShape');
+  syncShapeChoices = buildShapeChoices($('#sbShapePop'), 'Picture shape', ratio => {
+    const g = singleSelectedGroup();
+    if (isStoryboard(g)) setStoryboardShape(g, ratio);
+  });
+  shapePopKeys($('#sbShapePop'), closeStoryboardShapePop, shapeBtn);
+  shapeBtn.addEventListener('click', () => {
+    if ($('#sbShapePop').classList.contains('open')) closeStoryboardShapePop(); else openStoryboardShapePop();
+  });
+  // With a shot open, the board takes Enter and Space for itself.
+  shapeBtn.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    e.stopPropagation();
+    openStoryboardShapePop('current');
+  });
   $('#sSbAdd').addEventListener('click', withBoard(g => addStoryboardShot(g, sbActive?.shotId)));
   $('#sSbEarlier').addEventListener('click', () => moveActiveShot(-1));
   $('#sSbLater').addEventListener('click', () => moveActiveShot(1));
@@ -22558,7 +22744,7 @@ function openCtxSubMenu(anchorEl, x, y, { title, items }) {
     }
     if (m.node) { subEl.appendChild(m.node); continue; }
     const d = document.createElement('div');
-    d.className = 'mi';
+    d.className = 'mi' + (m.on ? ' on' : '');
     d.innerHTML = `<span>${m.l}</span><span class="k">${m.k || ''}</span>`;
     d.addEventListener('click', () => { closeMenu(); m.f(); });
     markMenuItemBadge(d, m);
@@ -22576,7 +22762,7 @@ function openCtxSubMenu(anchorEl, x, y, { title, items }) {
 
 window.addEventListener('contextmenu', e => {
   e.preventDefault();
-  if (e.target.closest('#toolbar, .pill, .modal, #ctxmenu, #ctxSub, #drawPanelWrap, #addPanelWrap, #drawCanvasPop, #drawColorPop, #groupColorPop, #matchSizePop, #sbPop, #sbEditor, #sbTitleEdit')) return;
+  if (e.target.closest('#toolbar, .pill, .modal, #ctxmenu, #ctxSub, #drawPanelWrap, #addPanelWrap, #drawCanvasPop, #drawColorPop, #groupColorPop, #matchSizePop, #sbPop, #sbShapePop, #sbEditor, #sbTitleEdit')) return;
   if (lastRightDrag > 5) { lastRightDrag = 0; return; }
   lastRightDrag = 0;
   const [sx, sy] = clientToCanvas(e.clientX, e.clientY);
@@ -22626,6 +22812,7 @@ function showMenu(x, y, hitItem) {
       { l: selBoard && sbActive ? 'Duplicate shot' : 'Duplicate', k: 'Ctrl+D', f: duplicateSelection },
     );
     if (selBoard) {
+      if (!selBoard.locked) entries.push({ l: 'Picture shape', sub: 'sbshape' });
       entries.push(
         { l: 'Copy shot list', f: () => void copyShotList(selBoard) },
         { l: 'Export printable PDF…', f: () => void exportStoryboardPdf(selBoard) },
@@ -22771,6 +22958,12 @@ function showMenu(x, y, hitItem) {
             { l: 'Shot list', k: 'picture left, text right', f: () => makeStoryboard('list') },
           ],
         });
+      });
+    } else if (en.sub === 'sbshape') {
+      d.innerHTML = `<span>${en.l}</span><span class="sub-arrow">▸</span>`;
+      d.addEventListener('click', e => {
+        e.stopPropagation();
+        openCtxSubMenu(d, x, y, { title: 'Picture shape', items: shapeMenuItems(singleSelectedGroup()) });
       });
     } else if (en.sub === 'blankcanvas') {
       d.innerHTML = `<span>${en.l}</span><span class="sub-arrow">▸</span>`;
@@ -23651,6 +23844,7 @@ window.addEventListener('pointerdown', e => {
   if (!e.target.closest('#sGroupColor') && !e.target.closest('#groupColorPop')) closeGroupColorPop();
   if (!e.target.closest('#sMatchSize') && !e.target.closest('#matchSizePop')) closeMatchSizePop();
   if (!e.target.closest('#sStoryboard') && !e.target.closest('#sbPop')) closeStoryboardPop();
+  if (!e.target.closest('#sSbShape') && !e.target.closest('#sbShapePop')) closeStoryboardShapePop();
   if (!e.target.closest('#btnDraw') && !e.target.closest('#drawPanelWrap')
       && !e.target.closest('#drawColorBtn')
       && !e.target.closest('#drawCanvasPop') && !e.target.closest('#drawColorPop')) closeDrawFeatures();
@@ -23736,6 +23930,7 @@ window.addEventListener('keydown', e => {
     if (noteEditId) { finishNoteEdit(); return; }
     if ($('#matchSizePop')?.classList.contains('open')) { closeMatchSizePop(); return; }
     if ($('#sbPop')?.classList.contains('open')) { closeStoryboardPop(); return; }
+    if ($('#sbShapePop')?.classList.contains('open')) { closeStoryboardShapePop(); return; }
     if (addFeaturesOpen) { closeAddFeatures(); return; }
     // Stopping drawing comes before closing the Draw panel, so the one Esc that
     // the 'Esc to stop' toast promises really stops it while the panel is open.
@@ -26667,7 +26862,7 @@ window.RefBoard = {
     const at = r => ({ x: g.x + r.x * k, y: g.y + r.y * k, w: r.w * k, h: r.h * k });
     const lay = storyboardLayoutOf(g);
     return {
-      id: g.id, name: g.name, tpl: g.storyboard.tpl, scale: k, x: g.x, y: g.y, w: g.w, h: g.h,
+      id: g.id, name: g.name, tpl: g.storyboard.tpl, ratio: g.storyboard.ratio || null, scale: k, x: g.x, y: g.y, w: g.w, h: g.h,
       active: sbActive?.gid === g.id ? sbActive.shotId : null, title: at(lay.title),
       shots: g.storyboard.shots.map((s, i) => {
         const it = storyboardPicture(g, s.id);

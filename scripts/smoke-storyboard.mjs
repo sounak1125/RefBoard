@@ -4,6 +4,7 @@
  *   2. typing: click a caption, Tab from field to field and shot to shot;
  *   3. dragging a shot reorders it, and undo puts it back;
  *   4. changing template keeps every word and picture;
+ *  4b. so does changing the picture shape, by name, typed or from the menu;
  *   5. a picture dragged out returns whole and leaves its text; dragged in, it
  *      fills the empty shot;
  *   6. Delete takes the open shot, never the storyboard around it;
@@ -431,6 +432,190 @@ try {
   await settle();
   step('the text card keeps one size and stays beside its picture');
 
+  /* 4b --------------------------------------------------------------- */
+  const lookAll = () => run(`(()=>{const g=RefBoard.storyboardsForTest()[0],c=document.querySelector('#board').getBoundingClientRect(),s=Math.min(c.width*.86/g.w,(c.height-170)/g.h);
+    Object.assign(RefBoard.state.view,{s,tx:c.width/2-(g.x+g.w/2)*s,ty:80-g.y*s});RefBoard.invalidate();})()`);
+  const across = x => x.shots.filter(s => Math.abs(s.pic.y - x.shots[0].pic.y) < 1).length;
+  const shapeText = () => run('document.querySelector("#sSbShape span").textContent');
+  const shapeOpen = () => run('document.querySelector("#sbShapePop").classList.contains("open")');
+  const shaped = async (what, tpl, ratio, cols, aspect) => {
+    b = await checkFrames(what);
+    assert.deepEqual([b.tpl, b.ratio, across(b)], [tpl, ratio, cols], what);
+    assert.ok(Math.abs(b.shots[0].pic.w / b.shots[0].pic.h / aspect - 1) < 1e-6, `${what}: shape`);
+    assert.deepEqual(texts(b), story, `${what} keeps the text`);
+    assert.deepEqual(b.shots.map(s => s.imgId), imgs, `${what} keeps the pictures`);
+  };
+  const pick = async ratio => { await click('#sSbShape'); await click(`#sbShapePop [data-ratio="${ratio}"]`); assert.equal(await shapeOpen(), false); };
+  const typeShape = async text => {
+    await click('#sSbShape');
+    await click('#sbShapePop input');
+    await key('a', CTRL);
+    await type(text);
+  };
+  // Only a key press that carries its character submits a form.
+  const submit = async () => {
+    const e = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...e });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...e });
+    await delay(100);
+  };
+  b = await board();
+  const plainShape = b;
+  await press(await on(b.shots[2].pic));
+  assert.equal(await shapeText(), '16:9');
+  // A picture slid in its frame stays where it was slid to.
+  await run(`(()=>{const it=RefBoard.state.items.find(i=>i.id===${JSON.stringify(b.shots[1].itemId)});it.sbPos={x:.2,y:.8};RefBoard.syncGroupFramesForTest();})()`);
+  const posOf = async () => (await items()).find(i => i.id === b.shots[1].itemId).sbPos;
+  const slidCrop = (await board()).shots[1].crop;
+
+  await click('#sSbShape');
+  await shoot('4b-shape-pop.png');
+  await key('Escape');
+  assert.deepEqual([await shapeOpen(), (await board()).active], [false, b.shots[2].id], 'Esc closes only the menu');
+  await pick('21:9');
+  await shaped('21:9', 'wide', '21:9', 3, 21 / 9);
+  assert.equal(await shapeText(), '21:9');
+  await lookAll();
+  await press(await on(b.shots[1].cap, 0.5, 0.5));
+  await shoot('4b-21x9.png');
+  await key('Escape');
+  // Reordering works on the new grid.
+  await drag(await on(b.shots[4].pic), await on(b.shots[0].pic, 0.1, 0.5));
+  assert.deepEqual(ids(await checkFrames('21:9 reordered')), [was[4], was[0], was[1], was[2], was[3], was[5]]);
+  await undo();
+  await shaped('21:9 again', 'wide', '21:9', 3, 21 / 9);
+
+  await press(await on(b.shots[2].pic));
+  await typeShape('1920x800');
+  await submit();
+  await shaped('1920x800', 'wide', '2.4:1', 3, 2.4);
+  await undo();
+  await shaped('typed shape undone', 'wide', '21:9', 3, 21 / 9);
+  await press(await on(b.shots[2].pic));
+  for (const bad of ['9:1', 'wide']) {
+    await typeShape(bad);
+    await click('#sbShapePop form button');
+    assert.equal(await shapeOpen(), true);
+    assert.match(await run('document.querySelector("#sbShapePop .sb-shapes-error").textContent'), /1:4 and 4:1/);
+    if (bad === '9:1') await shoot('4b-refused.png');
+    await key('Escape');
+    assert.equal(await shapeOpen(), false, 'Esc works from the field');
+    await shaped(`${bad} refused`, 'wide', '21:9', 3, 21 / 9);
+  }
+  // Tall belongs to Vertical, wide to Wide, each in one undo step.
+  await pick('4:5');
+  await shaped('4:5', 'vertical', '4:5', 5, 4 / 5);
+  await lookAll();
+  await press(await on(b.shots[1].cap, 0.5, 0.5));
+  await shoot('4b-4x5.png');
+  await key('Escape');
+  await undo();
+  await shaped('4:5 undone', 'wide', '21:9', 3, 21 / 9);
+  await pick('9:16');
+  await shaped('9:16', 'vertical', null, 6, 9 / 16);
+  await pick('1:1');
+  await shaped('1:1', 'wide', '1:1', 4, 1);
+  await lookAll();
+  await press(await on(b.shots[2].pic));
+  await shoot('4b-1x1.png');
+  await click('#selbar [data-sb-tpl="list"]');
+  await shaped('list 1:1', 'list', '1:1', 1, 1);
+  await lookAll();
+  await shoot('4b-list-1x1.png');
+  await click('#selbar [data-sb-tpl="vertical"]');
+  await shaped('Vertical drops 1:1', 'vertical', null, 6, 9 / 16);
+  await undo();
+  await shaped('template undone', 'list', '1:1', 1, 1);
+  await click('#selbar [data-sb-tpl="wide"]');
+  await shaped('Wide keeps 1:1', 'wide', '1:1', 4, 1);
+
+  // From the right-click menu, and with the keyboard alone.
+  const menuItem = async (root, text) => press(await run(`(()=>{const r=[...document.querySelectorAll('${root} .mi')].find(e=>e.textContent.startsWith(${JSON.stringify(text)})).getBoundingClientRect();return [r.left+20,r.top+r.height/2];})()`));
+  const openMenu = async () => {
+    const at = await on(b.shots[1].pic);
+    for (const kind of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type: kind, x: at[0], y: at[1], button: 'right', buttons: kind === 'mousePressed' ? 2 : 0, clickCount: 1 });
+    await delay(150);
+    await menuItem('#ctxmenu', 'Picture shape');
+  };
+  await openMenu();
+  await shoot('4b-menu.png');
+  await menuItem('#ctxSub', '2.39:1');
+  await shaped('menu 2.39:1', 'wide', '2.39:1', 3, 2.39);
+  await openMenu();
+  await menuItem('#ctxSub', 'Custom');
+  assert.equal(await run('document.activeElement===document.querySelector("#sbShapePop input")'), true, 'Custom goes straight to the field');
+  await type('4:1');
+  await submit();
+  await shaped('4:1', 'wide', '4:1', 2, 4);
+  await run('document.querySelector("#sSbShape").focus()');
+  await key('Enter');
+  assert.equal(await run('document.activeElement===document.querySelector("#sbShapePop input")'), true);
+  await key('Tab', SHIFT);
+  assert.equal(await run('document.activeElement.dataset.ratio'), '9:16');
+  await key('Escape');
+  assert.equal(await run('document.activeElement.id'), 'sSbShape', 'Esc gives the focus back');
+
+  // Locked: the shape cannot be changed.
+  await click('#sGroupLock');
+  assert.equal(await run('document.querySelector("#sSbShape").disabled'), true);
+  await click('#sGroupLock');
+
+  // The bar has to fit a split pane, with the longest shape still readable.
+  await press(await on(b.shots[1].pic));
+  await pick('2.39:1');
+  await shaped('2.39:1', 'wide', '2.39:1', 3, 2.39);
+  const win = await run('[innerWidth,innerHeight]');
+  await send('Emulation.setDeviceMetricsOverride', { width: 680, height: win[1], deviceScaleFactor: 0, mobile: false });
+  await delay(400);
+  const bar = await run(`(()=>{const e=document.querySelector('#selbar'),r=e.getBoundingClientRect(),s=document.querySelector('#sSbShape span').getBoundingClientRect();return {l:r.left,r:r.right,over:e.lastElementChild.getBoundingClientRect().right-r.right,text:s.width};})()`);
+  assert.ok(bar.l >= 0 && bar.r <= 680 && bar.over <= 0 && bar.text > 15, `the bar fits 680 px (${JSON.stringify(bar)})`);
+  await click('#sSbShape');
+  const pop = await run(`(()=>{const r=document.querySelector('#sbShapePop').getBoundingClientRect();return [r.left,r.right];})()`);
+  assert.ok(pop[0] >= 0 && pop[1] <= 680);
+  await shoot('4b-680.png');
+  await key('Escape');
+  if (wanted) await send('Emulation.setDeviceMetricsOverride', { width: win[0], height: win[1], deviceScaleFactor: 0, mobile: false });
+  else await send('Emulation.clearDeviceMetricsOverride');
+  await delay(400);
+
+  // Saved and opened again.
+  await pick('21:9');
+  await shaped('21:9 to save', 'wide', '21:9', 3, 21 / 9);
+  const shapeFile = path.join(files, 'shape.refboard');
+  const savedShape = await board();
+  assert.equal(await run(`RefBoard.saveBoardFile({filePath:${JSON.stringify(shapeFile)},silent:true})`), true);
+  await run(`(async()=>{document.querySelector('#sidebarHome').click();for(let i=0;i<100&&!RefBoard.onLanding;i++)await new Promise(r=>setTimeout(r,50));
+    document.querySelector('#rwNewBoard').click();for(let i=0;i<100&&RefBoard.onLanding;i++)await new Promise(r=>setTimeout(r,50));await new Promise(r=>setTimeout(r,300));
+    await RefBoard.openBoardFromPath(${JSON.stringify(shapeFile)});})()`);
+  await settle();
+  await shaped('21:9 reopened', 'wide', '21:9', 3, 21 / 9);
+  assert.deepEqual(b.shots, savedShape.shots);
+
+  // A second storyboard, made at 21:9 in one click.
+  await run(`(()=>{RefBoard.state.sel=new Set(${JSON.stringify(order.map(i => i.id))});RefBoard.updateSelBarForTest();RefBoard.fitAll();})()`);
+  await settle();
+  await click('#sStoryboard');
+  await shoot('4b-make-pop.png');
+  await click('#sbPop [data-ratio="21:9"]');
+  await settle();
+  const made = (await boards()).find(x => x.id !== b.id);
+  assert.deepEqual([made.tpl, made.ratio, across(made), made.shots.length], ['wide', '21:9', 3, 6]);
+  await checkFrames('made at 21:9', made);
+  await undo();
+  assert.equal((await boards()).length, 1);
+
+  // Back to 16:9, and everything is where it was.
+  b = await board();
+  await lookAll();
+  await press(await on(b.shots[2].pic));
+  await pick('16:9');
+  await shaped('16:9 again', 'wide', null, 3, 16 / 9);
+  assert.deepEqual(await posOf(), { x: 0.2, y: 0.8 });
+  assert.deepEqual(b.shots[1].crop, slidCrop);
+  await run(`(()=>{const it=RefBoard.state.items.find(i=>i.id===${JSON.stringify(b.shots[1].itemId)});it.sbPos={x:.5,y:.5};RefBoard.syncGroupFramesForTest();})()`);
+  assert.deepEqual((await board()).shots, plainShape.shots, 'nothing is left of the other shapes');
+  step('picture shapes');
+
   /* 5 ---------------------------------------------------------------- */
   b = await board();
   const taken = b.shots[1];
@@ -593,6 +778,16 @@ try {
     assert.equal(pages(pdf.bytes), 1, `${tpl} prints six shots on one page`);
   }
   await click('#selbar [data-sb-tpl="wide"]');
+  // Five across, the sixth 4:5 shot starts a second row, which goes to the next page whole.
+  for (const [ratio, count] of [['4:5', 2], ['21:9', 1]]) {
+    await click('#sSbShape');
+    await click(`#sbShapePop [data-ratio="${ratio}"]`);
+    pdf = await exportTo(`shape-${ratio.replace(':', 'x')}.pdf`, () => click('#sSbPdf'));
+    assert.equal(pages(pdf.bytes), count, `${ratio} pages`);
+    assert.equal(pdf.done.images, 6);
+  }
+  await click('#sSbShape');
+  await click('#sbShapePop [data-ratio="16:9"]');
 
   const viewer = await exportTo('board.html', async () => {
     await key('Escape'); await key('Escape');

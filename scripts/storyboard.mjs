@@ -3,7 +3,10 @@
  *
  * A storyboard is a group item with a `storyboard` record:
  *
- *   { tpl: 'wide' | 'vertical' | 'list', scale, shots: [{ id, camera, sec, action, talk }] }
+ *   { tpl: 'wide' | 'vertical' | 'list', scale, shots: [{ id, camera, sec, action, talk }], ratio? }
+ *
+ * `ratio` is the pictures' shape as text ("21:9"), and is there only when it is
+ * not the template's own (16:9, or 9:16 for vertical).
  *
  * The group's name is the storyboard's title. A shot's picture is a normal
  * image item in the group whose `panelId` is the shot's id, so a picture keeps
@@ -36,11 +39,10 @@ const CAP_X = 12, CAP_TOP = 9, CAP_BOTTOM = 10;
 const LINE = 19;
 const TALK_INDENT = 23;
 
-export const SB_GRID = {
-  wide: { cols: 3, gap: 20, aspect: 16 / 9 },
-  vertical: { cols: 6, gap: 16, aspect: 9 / 16 },
-};
-const LIST_ASPECT = 16 / 9;
+/* The shapes offered by name; any other from 1:4 to 4:1 can be typed. */
+export const SB_RATIOS = ['16:9', '21:9', '2.39:1', '4:3', '1:1', '4:5', '9:16'];
+const RATIO_MIN = 1 / 4, RATIO_MAX = 4;
+const CAP_NARROW = 240;    // a caption narrower than this gives the camera its own line
 /* Column edges of the shot list, as shares of the inner width. */
 const LIST_COLS = [
   { key: 'n', label: 'Shot', w: 0.05 },
@@ -72,6 +74,68 @@ export function createShot(id, fields = {}) {
 
 export const shotIsBlank = s => !s || SB_FIELDS.every(f => !String(s[f] || '').trim());
 
+/* ---------------- picture shape ---------------- */
+
+const ratioValue = label => { const [a, b] = label.split(':'); return a / b; };
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+/**
+ * A picture shape as people type it ("21:9", "21/9", "2.39", "1920x800") as
+ * { label, value }, or null when it is not one or is outside 1:4 to 4:1. A
+ * label parses back to itself, so it is all that needs storing.
+ */
+export function parseRatio(text) {
+  const m = /^\s*(\d+(?:[.,]\d+)?|[.,]\d+)(?:\s*[:/x\u00d7*]\s*|\s+|$)(\d+(?:[.,]\d+)?|[.,]\d+)?\s*(?:px)?\s*$/i.exec(String(text ?? ''));
+  if (!m || (m[2] === undefined && /[:/x\u00d7*]\s*$/i.test(text))) return null;
+  const [a, b] = [m[1], m[2] ?? '1'].map(v => Number(v.replace(',', '.')));
+  const v = a / b;
+  if (!(v >= RATIO_MIN && v <= RATIO_MAX)) return null;
+  // Rounded forms of a named shape (1366x768, 1.78) are that shape.
+  let label = SB_RATIOS.find(r => Math.abs(v / ratioValue(r) - 1) < 0.003);
+  if (!label && Number.isInteger(a) && Number.isInteger(b)) {
+    // Typed as a ratio, it stays as typed. A pixel size becomes a small ratio,
+    // but past 2:1 people say 2.4:1, not 12:5. (32:9 is a name of its own.)
+    const d = Math.max(a, b) > 32 ? gcd(a, b) : 1;
+    if (Math.max(a, b) / d <= 32 && (d === 1 || v < 2 || b / d === 9)) label = `${a / d}:${b / d}`;
+  }
+  const two = n => String(Number(n.toFixed(2)));
+  label ||= v >= 1 ? `${two(v)}:1` : `1:${two(1 / v)}`;
+  return { label, value: ratioValue(label) };
+}
+
+const defaultRatio = tpl => (tpl === 'vertical' ? '9:16' : '16:9');
+/* Wide holds square and wider shapes, Vertical taller ones, the list any. */
+const templateHolds = (tpl, value) => tpl === 'list' || (tpl === 'wide') === (value >= 1);
+
+/** Gives a storyboard a picture shape, moving it to the template that holds it. */
+export function setStoryboardRatio(sb, text) {
+  const ratio = parseRatio(text);
+  if (!ratio) return;
+  if (!templateHolds(sb.tpl, ratio.value)) sb.tpl = ratio.value >= 1 ? 'wide' : 'vertical';
+  if (ratio.label === defaultRatio(sb.tpl)) delete sb.ratio;
+  else sb.ratio = ratio.label;
+}
+
+/** Changes the template, dropping a picture shape the new one does not hold. */
+export function setStoryboardTemplate(sb, tpl) {
+  sb.tpl = tpl;
+  if (sb.ratio && (sb.ratio === defaultRatio(tpl) || !templateHolds(tpl, ratioValue(sb.ratio)))) delete sb.ratio;
+}
+
+/**
+ * The shape a storyboard is drawn with: its ratio, and the grid that keeps
+ * pictures of that shape a sensible size. `narrow` columns stack their caption.
+ */
+export function storyboardShape(sb) {
+  const ratio = sb.ratio || defaultRatio(sb.tpl);
+  const aspect = ratioValue(ratio);
+  if (sb.tpl === 'list') return { ratio, aspect, cols: 1, gap: 0, narrow: false };
+  const cols = aspect >= 2.6 ? 2 : aspect >= 1.2 ? 3 : aspect >= 0.85 ? 4 : aspect >= 0.65 ? 5 : 6;
+  const gap = cols > 4 ? 16 : 20;
+  const colW = (SB_W - PAD_X * 2 - gap * (cols - 1)) / cols;
+  return { ratio, aspect, cols, gap, colW, narrow: colW < CAP_NARROW };
+}
+
 /** A stored record made safe to use, or null when there is none. */
 export function normalizeStoryboard(raw) {
   if (!isObject(raw)) return null;
@@ -84,11 +148,13 @@ export function normalizeStoryboard(raw) {
     shots.push(createShot(s.id, s));
   }
   const scale = Number(raw.scale);
-  return {
+  const sb = {
     tpl: SB_TEMPLATES.includes(raw.tpl) ? raw.tpl : 'wide',
     scale: Number.isFinite(scale) && scale > 0 ? clamp(scale, 1e-4, 1e4) : 1,
     shots,
   };
+  if (typeof raw.ratio === 'string') setStoryboardRatio(sb, raw.ratio);
+  return sb;
 }
 
 /* ---------------- totals and text ---------------- */
@@ -153,7 +219,7 @@ export function wrapText(text, maxW, font, measure) {
 
 /**
  * storyboardLayout(sb, { title, measure }) -> {
- *   w, h, title: rect, texts: [line], rules: [rect], talkIcons: [{x,y,size}],
+ *   w, h, tpl, cols, gap, title: rect, texts: [line], rules: [rect], talkIcons: [{x,y,size}],
  *   shots: [{ id, index, x, y, w, h, pic: rect, cap: rect, cells }]
  * }
  * A line is { text, x, y, w, lh, size, weight, tone, align, shot?, hint? };
@@ -166,6 +232,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
   const talkIcons = [];
   const shots = [];
   const innerW = SB_W - PAD_X * 2;
+  const { aspect, cols: across, gap, colW, narrow } = storyboardShape(sb);
   const name = String(title || '').trim();
   texts.push({
     text: name || 'Name this storyboard', x: PAD_X, y: PAD_TOP, w: innerW * 0.75, lh: HEAD_H,
@@ -206,7 +273,9 @@ export function storyboardLayout(sb, { title = '', measure }) {
       x += innerW * c.w;
     }
     y += 30;
-    const picH = cols.pic.w / LIST_ASPECT;
+    // A square or tall picture is narrowed, so that it does not make huge rows.
+    const picH = Math.min(cols.pic.w / aspect, cols.pic.w);
+    const picW = aspect < 1 ? picH * aspect : cols.pic.w;
     sb.shots.forEach((s, index) => {
       rules.push({ x: PAD_X, y, w: innerW, h: 1 });
       const top = y + 8;
@@ -223,24 +292,21 @@ export function storyboardLayout(sb, { title = '', measure }) {
       for (const f of SB_FIELDS) cells[f] = { x: cols[f].x - 5, y: top - 4, w: cols[f].w + 10, h: h - 8 };
       shots.push({
         id: s.id, index, x: PAD_X, y: y + 1, w: innerW, h: h - 1,
-        pic: { x: cols.pic.x, y: top, w: cols.pic.w, h: picH },
+        pic: { x: cols.pic.x, y: top, w: picW, h: picH },
         cap: { x: cols.action.x - 8, y: y + 1, w: PAD_X + innerW - cols.action.x + 8, h: h - 1 },
         cells,
       });
       y += h;
     });
-    return { w: SB_W, h: y + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, shots, tpl: sb.tpl };
+    return { w: SB_W, h: y + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, shots, tpl: sb.tpl, cols: across, gap };
   }
 
-  const grid = SB_GRID[sb.tpl] || SB_GRID.wide;
-  const colW = (innerW - grid.gap * (grid.cols - 1)) / grid.cols;
-  const picH = colW / grid.aspect;
-  const tall = sb.tpl === 'vertical';
+  const picH = colW / aspect;
   let rowH = 0;
   sb.shots.forEach((s, index) => {
-    const col = index % grid.cols;
-    if (col === 0 && index) { y += rowH + grid.gap; rowH = 0; }
-    const x = PAD_X + col * (colW + grid.gap);
+    const col = index % across;
+    if (col === 0 && index) { y += rowH + gap; rowH = 0; }
+    const x = PAD_X + col * (colW + gap);
     const tx = x + CAP_X, tw = colW - CAP_X * 2;
     let cy = y + picH + CAP_TOP;
     const number = String(index + 1);
@@ -249,7 +315,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
     const secText = s.sec ? `${s.sec} s` : '';
     const secW = secText ? measure(secText, sbFont(12.5)) + 8 : 0;
     if (secText) put(s.id, 'sec', [secText], tx, cy, tw, { size: 12.5, tone: 'mut', align: 'right' });
-    if (tall) {
+    if (narrow) {
       cy += LINE + 3;
       cy += put(s.id, 'camera', wrap(s.camera, tw, 12.5), tx, cy, tw, { size: 12.5, tone: 'mut' });
     } else {
@@ -277,7 +343,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
     });
   });
   if (!sb.shots.length) rowH = 60;
-  return { w: SB_W, h: y + rowH + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, shots, tpl: sb.tpl };
+  return { w: SB_W, h: y + rowH + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, shots, tpl: sb.tpl, cols: across, gap };
 }
 
 /* ---------------- hit testing ---------------- */
@@ -326,7 +392,7 @@ export function storyboardDrop(layout, x, y, isEmpty = null) {
     const edge = index < shots.length ? shots[index].y - 1 : shots[index - 1].y + shots[index - 1].h;
     return { index, bar: { x: PAD_X, y: edge - 1.5, w: SB_W - PAD_X * 2, h: 3 } };
   }
-  const { cols, gap } = SB_GRID[layout.tpl] || SB_GRID.wide;
+  const { cols, gap } = layout;
   const rows = [];
   for (let i = 0; i < shots.length; i += cols) rows.push(shots.slice(i, i + cols));
   let row = rows.find(r => y <= Math.max(...r.map(s => s.y + s.h)) + gap / 2) || rows[rows.length - 1];
@@ -432,6 +498,8 @@ export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => tru
     g.font = sbFont(13);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    // A tall picture in the shot list is too narrow for the words.
+    if (s.pic.w < 96) { g.fillText('+', s.pic.x + s.pic.w / 2, s.pic.y + s.pic.h / 2); continue; }
     g.fillText('Drop an image', s.pic.x + s.pic.w / 2, s.pic.y + s.pic.h / 2 - 9);
     g.fillStyle = colors.dim;
     g.font = sbFont(12);
@@ -482,10 +550,11 @@ export function storyboardViewerParts(layout, colors, scale, hasPicture = () => 
 
 /** The printable version. `imageOf(shot)` is the index of its embedded picture and crop, or null. */
 export function storyboardSheet(title, sb, imageOf) {
+  const { aspect, cols, narrow } = storyboardShape(sb);
   return {
     title: String(title || '').trim() || 'Storyboard',
     summary: shotSummary(sb.shots),
-    tpl: sb.tpl,
+    tpl: sb.tpl, aspect, cols, narrow,
     shots: sb.shots.map((s, i) => {
       const ref = imageOf(s);
       return {

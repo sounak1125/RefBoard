@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   cleanSeconds, coverCrop, coverSlack, createShot, drawStoryboardLayout, moveShot, normalizeStoryboard,
-  SB_MAX_SHOTS, SB_W, shotListText, shotSummary, storyboardColors, storyboardDrop, storyboardHit,
-  storyboardLayout, storyboardSheet, storyboardViewerParts, wrapText,
+  parseRatio, SB_MAX_SHOTS, SB_RATIOS, SB_W, setStoryboardRatio, setStoryboardTemplate, shotListText, shotSummary, storyboardColors, storyboardDrop, storyboardHit,
+  storyboardLayout, storyboardShape, storyboardSheet, storyboardViewerParts, wrapText,
 } from './storyboard.mjs';
 import { buildViewerPayload } from './board-viewer-payload.mjs';
 import { createSpatialIndex } from './spatial-index.mjs';
@@ -100,6 +100,91 @@ for (const [tpl, cols, aspect] of [['wide', 3, 16 / 9], ['vertical', 6, 9 / 16],
   assert.ok(none.h > 60 && none.shots.length === 0, 'a storyboard with no shots still has a frame');
 }
 
+/* ---------- picture shapes ---------- */
+for (const [typed, label] of Object.entries({
+  '21:9': '21:9', '21/9': '21:9', '21x9': '21:9', '21 9': '21:9', ' 21 : 9 ': '21:9', '21\u00d79': '21:9', '7:3': '21:9',
+  '2.39': '2.39:1', '2.39:1': '2.39:1', '2,39': '2.39:1', '2.4': '2.4:1', '2.35:1': '2.35:1',
+  '1920x1080': '16:9', '1366x768': '16:9', '1.78': '16:9', '32:18': '16:9', '1.33:1': '4:3', '1080 X 1350 px': '4:5',
+  '1920x800': '2.4:1', '12:5': '12:5', '1080x1350': '4:5', '2000x1000': '2:1', '2560x1080': '2.37:1', '3440x1440': '2.39:1', '5120x1440': '32:9', '1170x2532': '1:2.16',
+  '1:1': '1:1', '50x50': '1:1', '18:9': '18:9', '1': '1:1', '.5': '1:2', '4:1': '4:1', '1:4': '1:4', '0.25': '1:4',
+})) {
+  const got = parseRatio(typed);
+  assert.equal(got?.label, label, `"${typed}"`);
+  assert.deepEqual(parseRatio(got.label), got, `"${label}" reads back as itself`);
+}
+for (const bad of ['', '  ', 'wide', '21:', '21x', ':9', '0:9', '9:0', '-2:1', '1e1', '16:9:4', '4.1', '1:4.1', '5:1', '1920', '1920x100', 'NaN', '<b>2</b>', '2;x', null, undefined, {}]) {
+  assert.equal(parseRatio(bad), null, `"${bad}" is refused`);
+}
+for (const r of SB_RATIOS) assert.equal(parseRatio(r).label, r);
+{
+  const stored = (tpl, ratio) => { const sb = normalizeStoryboard({ tpl, ratio }); return [sb.tpl, sb.ratio, 'ratio' in sb]; };
+  assert.deepEqual(stored('wide', '21:9'), ['wide', '21:9', true]);
+  assert.deepEqual(stored('wide', '16:9'), ['wide', undefined, false], "the template's own shape is not stored");
+  assert.deepEqual(stored('vertical', '9:16'), ['vertical', undefined, false]);
+  assert.deepEqual(stored('list', '9:16'), ['list', '9:16', true]);
+  assert.deepEqual(stored('wide', '4:5'), ['vertical', '4:5', true], 'a tall shape belongs to Vertical');
+  for (const bad of ['9:1', 'x', 2.39, null, {}, '']) assert.deepEqual(stored('wide', bad), ['wide', undefined, false]);
+  const sb = normalizeStoryboard({ tpl: 'list', ratio: '2.39', shots: [{ id: 'a' }] });
+  assert.deepEqual(normalizeStoryboard(JSON.parse(JSON.stringify(sb))), sb);
+}
+{
+  const sb = { tpl: 'wide' };
+  const step = (fn, v) => { fn(sb, v); return `${sb.tpl} ${sb.ratio}`; };
+  assert.equal(step(setStoryboardRatio, '21:9'), 'wide 21:9');
+  assert.equal(step(setStoryboardRatio, 'nonsense'), 'wide 21:9');
+  assert.equal(step(setStoryboardTemplate, 'list'), 'list 21:9');
+  assert.equal(step(setStoryboardTemplate, 'wide'), 'wide 21:9');
+  assert.equal(step(setStoryboardRatio, '4:5'), 'vertical 4:5');
+  assert.equal(step(setStoryboardTemplate, 'wide'), 'wide undefined');
+  assert.equal(step(setStoryboardRatio, '9:16'), 'vertical undefined');
+  assert.equal(step(setStoryboardRatio, '1:1'), 'wide 1:1');
+  assert.equal(step(setStoryboardTemplate, 'vertical'), 'vertical undefined');
+  assert.equal(step(setStoryboardTemplate, 'list'), 'list undefined');
+  assert.equal(step(setStoryboardRatio, '1:4'), 'list 1:4');
+}
+for (const [ratio, cols] of [['4:1', 2], ['2.6:1', 2], ['2.59:1', 3], ['21:9', 3], ['2.39:1', 3], ['4:3', 3], ['1.2:1', 3], ['1.19:1', 4], ['1:1', 4], ['17:20', 4], ['4:5', 5], ['13:20', 5], ['9:16', 6], ['1:4', 6]]) {
+  assert.equal(storyboardShape(normalizeStoryboard({ ratio })).cols, cols, `${ratio} has ${cols} across`);
+}
+assert.deepEqual([4, 5].map(cols => ['1:1', '4:5'].map(ratio => storyboardShape(normalizeStoryboard({ ratio }))).find(s => s.cols === cols).narrow), [false, true]);
+for (const ratio of ['21:9', '2.39:1', '4:3', '1:1', '4:5', '1:4', '4:1']) {
+  for (const tpl of ['wide', 'vertical', 'list']) {
+    // Whatever template it says, a layout has to hold together.
+    const sb = { tpl, ratio, scale: 1, shots: shotsOf(11, { camera: 'Wide, slow push in', sec: '12', action: 'Something happens here, and then some more happens.', talk: 'A line.' }) };
+    const lay = storyboardLayout(sb, { title: 'T', measure });
+    const what = `${tpl} ${ratio}`;
+    for (const [i, a] of lay.shots.entries()) {
+      near(a.pic.w / a.pic.h, parseRatio(ratio).value, `${what} picture shape`);
+      assert.ok(a.x >= 0 && a.x + a.w <= lay.w + 1e-6 && a.y + a.h <= lay.h, `${what} stays inside the frame`);
+      assert.ok(a.pic.y + a.pic.h <= a.y + a.h, `${what} picture stays in its shot`);
+      for (const b of lay.shots.slice(i + 1)) {
+        assert.ok(a.x + a.w <= b.x + 1e-6 || b.x + b.w <= a.x + 1e-6 || a.y + a.h <= b.y + 1e-6 || b.y + b.h <= a.y + 1e-6, `${what}: ${i} and ${b.index} do not overlap`);
+      }
+    }
+    for (const t of lay.texts.filter(x => x.shot)) {
+      const s = lay.shots.find(x => x.id === t.shot);
+      const w = measure(t.text, `${t.size}px`), left = t.align === 'right' ? t.x - w : t.x;
+      assert.ok(left >= s.x - 1e-6 && left + w <= s.x + s.w + 1e-6 && t.y + t.lh <= s.y + s.h + 1e-6, `${what} "${t.text}" fits its shot`);
+    }
+    if (tpl === 'list') assert.ok(lay.shots[0].pic.h <= 178, `${what} keeps its rows short`);
+    // Before the first shot of the second row, and after the last of the first.
+    else {
+      const [last, next] = [lay.shots[lay.cols - 1], lay.shots[lay.cols]];
+      assert.ok(next.y > last.y, `${what} has ${lay.cols} across`);
+      assert.equal(storyboardDrop(lay, last.x + last.w - 2, last.y + 20).index, lay.cols);
+      const drop = storyboardDrop(lay, next.x + 2, next.y + 20);
+      assert.deepEqual([drop.index, drop.bar.h], [lay.cols, next.pic.h]);
+      near(drop.bar.x + 1.5, next.x - lay.gap / 2, `${what} marks the gap`);
+    }
+  }
+}
+{
+  // Boards without a shape are drawn as they were before there was one.
+  const at = tpl => { const l = storyboardLayout({ tpl, scale: 1, shots: shotsOf(8, { camera: 'Wide', action: 'Act' }) }, { title: 'T', measure }); return [l.shots[7].x, l.shots[7].y, l.shots[7].pic.w, l.shots[7].pic.h, l.h].map(v => Math.round(v * 100) / 100); };
+  assert.deepEqual(at('wide'), [406.67, 632.5, 366.67, 206.25, 921.75]);
+  assert.deepEqual(at('vertical'), [212.67, 469.07, 176.67, 314.07, 888.15]);
+  assert.deepEqual(at('list'), [20, 897.09, 177.8, 100.01, 1032.1]);
+}
+
 /* ---------- hits and drops ---------- */
 {
   const sb = { tpl: 'wide', scale: 1, shots: shotsOf(7, { camera: 'Wide', sec: '4', action: 'Act', talk: 'Talk' }) };
@@ -192,6 +277,11 @@ for (const [tpl, cols, aspect] of [['wide', 3, 16 / 9], ['vertical', 6, 9 / 16],
   assert.equal(sheet.title, 'Storyboard');
   assert.deepEqual(sheet.shots.map(s => s.img), [0, undefined, undefined]);
   assert.equal(sheet.shots[0].fx, 1);
+  const shape = sb => { const s = storyboardSheet('', { shots: [], ...sb }, () => null); return [s.cols, s.aspect, s.narrow]; };
+  assert.deepEqual(shape({ tpl: 'wide' }), [3, 16 / 9, false]);
+  assert.deepEqual(shape({ tpl: 'vertical' }), [6, 9 / 16, true]);
+  assert.deepEqual(shape({ tpl: 'list' }), [1, 16 / 9, false]);
+  assert.deepEqual(shape({ tpl: 'vertical', ratio: '4:5' }), [5, 4 / 5, true]);
 }
 
 /* ---------- the board knows it is content ---------- */

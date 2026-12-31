@@ -366,7 +366,7 @@
   /* ---------------- a storyboard on A4 pages (PDF) ---------------- */
   function buildSheet(S) {
     root.classList.add('rb-sheet');
-    var cols = S.tpl === 'vertical' ? 6 : S.tpl === 'list' ? 1 : 3;
+    var cols = S.cols, list = S.tpl === 'list';
     var pages = [], page = null, grid = null;
     function newPage() {
       page = el('section', 'rb-page', doc.body);
@@ -377,8 +377,11 @@
       pages.push(page);
     }
     function cell(s, row) {
-      var c = el('article', S.tpl, row);
+      var c = el('article', list ? 'list' : S.narrow ? 'narrow' : 'wide', row);
       var pic = el('div', 'rb-pic', c);
+      pic.style.aspectRatio = String(S.aspect);
+      // A tall picture in the list is narrowed, so that rows stay short.
+      if (list && S.aspect < 1) pic.style.width = S.aspect * 100 + '%';
       if (s.img != null) {
         var cr = s.crop, cw = Math.max(1e-6, cr[2] - cr[0]), ch = Math.max(1e-6, cr[3] - cr[1]);
         var img = el('img', '', pic);
@@ -396,7 +399,7 @@
       el('span', 'rb-cam', top).textContent = s.camera;
       el('span', '', top).textContent = s.sec ? s.sec + ' s' : '';
       el('p', '', c).textContent = s.action;
-      if (s.talk || S.tpl === 'list') el('p', 'rb-talk', c).textContent = s.talk ? '\u201c' + s.talk + '\u201d' : '';
+      if (s.talk || list) el('p', 'rb-talk', c).textContent = s.talk ? '\u201c' + s.talk + '\u201d' : '';
     }
     newPage();
     for (var i = 0; i < S.shots.length; i += cols) {
@@ -407,6 +410,8 @@
       if (grid.children.length > 1) { newPage(); grid.appendChild(row); }
       // One row taller than a page: shrink it rather than lose its last lines.
       if (grid.scrollHeight > grid.clientHeight) row.style.zoom = String(Math.max(0.2, grid.clientHeight / grid.scrollHeight));
+      // Zoom alone leaves the columns, and so tall pictures, their full size.
+      if (grid.scrollHeight > grid.clientHeight) row.style.width = grid.clientWidth + 'px';
     }
     pages.forEach(function (p, i) { el('footer', '', p).textContent = 'Page ' + (i + 1) + ' of ' + pages.length; });
   }
@@ -424,12 +429,12 @@
       + '.rb-row{display:grid;gap:22px;padding-bottom:18px}'
       + '.rb-page article{min-width:0;overflow-wrap:anywhere}'
       + '.rb-page p{margin:3px 0 0;white-space:pre-wrap}'
-      + '.rb-pic{position:relative;overflow:hidden;aspect-ratio:16/9;background:#e9ecf1}'
+      + '.rb-pic{position:relative;overflow:hidden;background:#e9ecf1}'
       + '.rb-pic img{position:absolute;display:block;max-width:none}'
       + '.rb-top{display:flex;align-items:baseline;gap:8px;padding-top:7px;color:#4d5665}'
       + '.rb-top strong{font-size:15px;font-weight:600;color:#16191f}.rb-cam{flex:1}'
       + '.rb-talk{font-weight:600}'
-      + '.vertical{font-size:11.5px}.vertical .rb-pic{aspect-ratio:9/16}.vertical .rb-top{flex-wrap:wrap;justify-content:space-between;gap:0 8px}.vertical .rb-cam{order:3;flex:1 0 100%}'
+      + '.narrow{font-size:11.5px}.narrow .rb-top{flex-wrap:wrap;justify-content:space-between;gap:0 8px}.narrow .rb-cam{order:3;flex:1 0 100%}'
       + '.list{display:grid;grid-template-columns:142px 230px 1fr 1fr;gap:18px;border-top:1px solid #d5dae2;padding-top:10px}'
       + '.list .rb-top{padding:0;flex-wrap:wrap;align-content:start}.list p{margin:0}';
     buildSheet(P.sheet);
