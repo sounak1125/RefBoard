@@ -21,6 +21,7 @@ const {
 const { isInstalledWindowsBuild } = require('./scripts/shell-integration');
 const zorder = require('./scripts/win32-zorder');
 const { refreshShellIcons } = require('./scripts/win32-shell-notify');
+const { writeClipboardFiles, clipboardFileName, CLIPBOARD_MAX_BYTES } = require('./scripts/win32-clipboard-files');
 const { capRecentWorks, pinsRemaining, sortRecentWorks } = require('./scripts/recent-works');
 const { writeJsonAtomic, writeJsonAtomicSync } = require('./scripts/atomic-json');
 const { INPAINT_MODEL, findModel, downloadModel } = require('./scripts/inpaint-model');
@@ -1243,7 +1244,9 @@ function setupIpc() {
       const target = path.resolve(root, name);
       // A crafted name must not write outside the staging directory.
       if (!target.startsWith(root + path.sep)) continue;
-      await fs.writeFile(target, Buffer.from(String(f?.data || ''), 'base64'));
+      // Images come as base64; a sound can be large and comes as its bytes.
+      const bytes = f?.data instanceof ArrayBuffer ? Buffer.from(f.data) : Buffer.from(String(f?.data || ''), 'base64');
+      await fs.writeFile(target, bytes);
       paths.push(target);
     }
     return { paths };
@@ -1271,6 +1274,37 @@ function setupIpc() {
 
     event.sender.startDrag({ file: files[0], files, icon: image });
     return { started: true, count: files.length };
+  });
+
+  /* ---------- copying a file ---------- */
+
+  /* The clipboard holds only a path, and the paste may come much later, so the
+     file is staged like a drag's but kept until the next start. A few recent
+     ones stay besides: a browser reads a pasted file when it uploads it. */
+  const CLIPBOARD_KEEP = 4;
+  const clipboardDirs = [];
+
+  ipcMain.handle('clipboard-write-file', async (event, { name, data } = {}) => {
+    const file = clipboardFileName(name);
+    const bytes = data instanceof ArrayBuffer ? Buffer.from(data) : null;
+    if (!file || !bytes?.length || bytes.length > CLIPBOARD_MAX_BYTES) return { copied: false };
+    const dir = path.join(clipboardStagingRoot(), `${process.pid}-${crypto.randomUUID()}`);
+    const target = path.resolve(dir, file);
+    if (!target.startsWith(path.resolve(dir) + path.sep)) return { copied: false };
+    let copied = false;
+    try {
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(target, bytes);
+      copied = await writeClipboardFiles([target], windowForEvent(event)?.getNativeWindowHandle() || null);
+    } catch (err) {
+      console.warn('RefBoard could not stage a file for the clipboard:', err?.message || err);
+    }
+    if (copied) clipboardDirs.push(dir);
+    else await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+    while (clipboardDirs.length > CLIPBOARD_KEEP) {
+      await fs.rm(clipboardDirs.shift(), { recursive: true, force: true }).catch(() => {});
+    }
+    return { copied };
   });
 
   ipcMain.handle('save-board-file', async (event, { defaultName, data, filePath, forceDialog = false }) => {
@@ -2212,6 +2246,26 @@ function sweepDragOutStaging() {
   }
 }
 
+function clipboardStagingRoot() {
+  return path.join(app.getPath('temp'), 'RefBoard-Clipboard');
+}
+
+/* Files copied by earlier runs. Folders are named for the process that made
+   them; one that is still running may have its file on the clipboard. */
+function sweepClipboardStaging() {
+  let names = [];
+  try { names = fsSync.readdirSync(clipboardStagingRoot()); } catch { return; }
+  for (const name of names) {
+    const pid = Number.parseInt(name, 10);
+    let running = false;
+    if (pid > 0 && pid !== process.pid) {
+      try { process.kill(pid, 0); running = true; } catch (err) { running = err?.code === 'EPERM'; }
+    }
+    if (running) continue;
+    try { fsSync.rmSync(path.join(clipboardStagingRoot(), name), { recursive: true, force: true }); } catch { /* next time */ }
+  }
+}
+
 function appIconPath() {
   if (app.isPackaged) return path.join(process.resourcesPath, 'icon.png');
   return path.join(__dirname, 'build', 'icon.png');
@@ -2962,6 +3016,7 @@ app.whenReady().then(async () => {
   handleDocScheme(protocol, docReaderDirs());
   const argvPath = extractArgvBoardPath(process.argv);
   if (argvPath) pendingOpenPath = argvPath;
+  sweepClipboardStaging();
   sweepDragOutStaging();
   setupIpc();
   setupSnip();

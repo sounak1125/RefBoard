@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('RefBoardAPI', {
   finishBoardExport: (token, payload) => ipcRenderer.invoke('board-export-finish', { token, payload }),
   abortBoardExport: (token) => ipcRenderer.invoke('board-export-abort', token),
   stageDragOut: (files) => ipcRenderer.invoke('stage-drag-out', { files }),
+  copyFileToClipboard: (name, data) => ipcRenderer.invoke('clipboard-write-file', { name, data }),
   startDragOut: (paths, icon) => ipcRenderer.invoke('start-drag-out', { paths, icon }),
   saveBoardFile: (defaultName, data, filePath, forceDialog = false) => ipcRenderer.invoke('save-board-file', { defaultName, data, filePath, forceDialog }),
   beginBoardSave: (defaultName, filePath, core, preview, forceDialog = false, imageRefs = []) => ipcRenderer.invoke('begin-board-save', { defaultName, filePath, forceDialog, core, preview, imageRefs }),

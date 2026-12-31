@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  cleanSeconds, coverCrop, coverSlack, createShot, drawStoryboardLayout, moveShot, normalizeStoryboard,
+  cleanSeconds, coverCrop, coverSlack, createShot, drawStoryboardLayout, moveShot, nearestShot, normalizeStoryboard,
   parseRatio, SB_MAX_SHOTS, SB_RATIOS, SB_W, setStoryboardRatio, setStoryboardTemplate, shotListText, shotSummary, storyboardColors, storyboardDrop, storyboardHit,
   storyboardLayout, storyboardShape, storyboardSheet, storyboardViewerParts, wrapText,
 } from './storyboard.mjs';
@@ -315,5 +315,46 @@ assert.match(fn('ungroupGroup'), /isStoryboard\(group\)/);
 assert.match(fn('createGroupFromSelection'), /!storyboardOf\(it\)/);
 assert.match(fn('drawBoardItem'), /isStoryboard\(it\)\) \{ drawStoryboard\(g, it\)/, 'in PNG exports, copies and previews');
 assert.match(html, /isStoryboard\(i\) \|\| childrenOfGroup\(i\.id\)\.length > 0/, 'an empty one survives the clean-up after a drag');
+
+/* ---------- audio on shots ---------- */
+{
+  const clips = n => Array.from({ length: n }, (_, i) => ({ id: `a${i}`, name: `A rather long name for take ${i}.mp3`, secs: 12 }));
+  assert.equal('audio' in createShot('s', {}), false, 'a shot without audio keeps its old shape');
+  assert.equal('audio' in createShot('s', { audio: [{ name: 'no id' }] }), false);
+  assert.deepEqual(createShot('s', { audio: clips(1) }).audio, clips(1));
+  assert.deepEqual(normalizeStoryboard({ shots: [{ id: 's', audio: clips(9) }] }).shots[0].audio, clips(4), 'four at most');
+  assert.equal(shotListText('T', [createShot('s', { talk: 'Hi.', audio: [{ id: 'a', name: 'vo.mp3', secs: 12 }, { id: 'b', name: 'hum.ogg' }] })]),
+    'T (1 shot)\n\n1\nDialogue: "Hi."\nAudio: vo.mp3 (0:12)\nAudio: hum.ogg');
+  for (const tpl of ['wide', 'vertical', 'list']) {
+    const shots = shotsOf(7, { action: 'Act', talk: 'Talk' });
+    const plain = storyboardLayout({ tpl, scale: 1, shots }, { title: 'T', measure });
+    assert.deepEqual(plain.clips, []);
+    assert.equal('clips' in storyboardViewerParts(plain, storyboardColors({}, '#5aa2ff'), 1), false);
+    const withAudio = shots.map((s, i) => (i === 1 ? createShot(s.id, { ...s, audio: clips(4) }) : s));
+    const lay = storyboardLayout({ tpl, scale: 1, shots: withAudio }, { title: 'T', measure });
+    const shot = lay.shots[1];
+    assert.equal(lay.clips.length, 4);
+    assert.ok(shot.h > plain.shots[1].h, `${tpl} makes room`);
+    const talk = lay.texts.find(t => t.shot === 's2' && t.field === 'talk');
+    for (const [i, c] of lay.clips.entries()) {
+      assert.ok(c.x >= shot.x && c.x + c.w <= shot.x + shot.w && c.y + c.h <= shot.y + shot.h, `${tpl} line ${i} is inside its shot`);
+      assert.ok(c.y >= talk.y + talk.lh, 'under the dialogue');
+      if (i) assert.ok(c.y >= lay.clips[i - 1].y + lay.clips[i - 1].h);
+      const [name, time] = lay.texts.filter(t => t.field === 'audio').slice(i * 2, i * 2 + 2);
+      assert.equal(time.text, '0:12');
+      assert.ok(name.x + measure(name.text, '12.5px') <= time.x - measure(time.text, '12.5px'), `${tpl} the name stops before the length`);
+      assert.deepEqual(storyboardHit(lay, c.icon.x + 7, c.icon.y + 7), { zone: 'play', index: 1, id: 's2', clip: c.id });
+      assert.equal(storyboardHit(lay, c.x + c.w - 4, c.y + 8).zone, 'clip');
+    }
+    if (tpl === 'list') assert.ok(lay.clips.every(c => Math.abs(c.x - shot.cells.talk.x - 5) < 1e-6), 'in the Dialogue column');
+    assert.equal(nearestShot(lay, shot.x + 5, shot.y + 5).id, 's2');
+    assert.equal(nearestShot(lay, -500, -500).id, 's1');
+    const parts = storyboardViewerParts(lay, storyboardColors({}, '#5aa2ff'), 1);
+    assert.equal(parts.clips.length, 4);
+    assert.ok(parts.texts.some(t => t.s === '0:12'));
+    assert.deepEqual(storyboardSheet('T', { tpl, shots: withAudio }, () => null).shots[1].audio[0], `${clips(1)[0].name} (0:12)`);
+  }
+  assert.equal(nearestShot(storyboardLayout({ tpl: 'wide', scale: 1, shots: [] }, { title: '', measure }), 5, 5), null);
+}
 
 console.log('storyboard: ok');

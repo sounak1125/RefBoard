@@ -19,6 +19,12 @@ the board removes it from the file on the next save; it does not wait for
 enough dead bytes the way a deleted image does. RefBoard 2.4.0 and earlier show
 a document's card as a picture and drop the document itself when they save.
 
+Audio added to a board, or to a shot of a storyboard, is stored whole as well,
+in the format it came in and up to 100 MB a file. Deleting it takes it out of
+the file on the next save, like a document. RefBoard 2.5.0 and earlier show an
+audio card as a picture, do not show audio on shots, and drop the audio itself
+when they save.
+
 A storyboard is stored as a group with its shots' text beside it. RefBoard 2.5.0
 and earlier open it as a plain group of pictures, without the text, and drop the
 text when they save.

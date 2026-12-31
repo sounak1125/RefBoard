@@ -167,3 +167,6 @@ jobs:
 
       - name: Storyboard smoke
         run: npm run test:storyboard-smoke
+
+      - name: Audio smoke
+        run: npm run test:audio-smoke

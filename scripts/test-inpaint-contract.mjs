@@ -72,7 +72,7 @@ assert.match(html, /from '\.\/scripts\/inpaint-geometry\.mjs'/);
 // --- UI ----------------------------------------------------------------------
 assert.match(html, /<button class="tb sel-one-image-only" id="sFill"/, 'the selection bar offers the tool for one image');
 assert.match(html, /#selbar:not\(\.one-image\) \.sel-one-image-only\{ display:none; \}/);
-assert.match(html, /bar\.classList\.toggle\('one-image', n === 1 && selectedImages\(\)\.length === 1\)/);
+assert.match(html, /bar\.classList\.toggle\('one-image', n === 1 && selectedPictures\(\)\.length === 1\)/);
 for (const id of ['fillBar', 'fillStatus', 'fillCancel', 'fillApply']) {
   assert.match(html, new RegExp(`id="${id}"`), `#${id} exists`);
 }
