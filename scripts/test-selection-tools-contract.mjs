@@ -36,13 +36,15 @@ for (const id of ['sNormScale', 'sNormWidth', 'sNormHeight']) {
 }
 const barOrder = [...barHtml.matchAll(/<(?:button|span)[^>]*?(?:id="(s\w+)"|class="sep ([\w-]+)")/g)]
   .map(m => m[1] || `sep:${m[2]}`)
-  .filter(token => /^(sep:|sPalette|sAlign|sArrange|sMatch)/.test(token));
-assert.deepEqual(barOrder.slice(0, 13), [
+  // A storyboard's own controls replace the front of the bar; they are never shown with these.
+  .filter(token => token !== 'sep:sel-sb-only' && /^(sep:|sPalette|sAlign|sArrange|sMatch|sStoryboard)/.test(token));
+assert.deepEqual(barOrder.slice(0, 15), [
   'sep:sel-one-image-only', 'sPalette',
   'sep:sel-multi-only', 'sAlignH', 'sAlignV', 'sArrangeGrid',
   'sep:sel-multi-only', 'sAlignLeft', 'sAlignCenter', 'sAlignRight',
-  'sep:sel-images-multi-only', 'sMatchSize', 'sep:sel-group-only',
-], 'Palette, Arrange, Line up rows and Match size each sit behind a separator');
+  'sep:sel-images-multi-only', 'sMatchSize',
+  'sep:sel-can-sb-only', 'sStoryboard', 'sep:sel-group-only',
+], 'Palette, Arrange, Line up rows, Match size and Storyboard each sit behind a separator');
 const tipOf = id => barHtml.match(new RegExp(`id="${id}" data-tip="([^"]+)"`))?.[1];
 assert.deepEqual(
   ['sAlignH', 'sAlignV', 'sArrangeGrid', 'sAlignLeft', 'sAlignCenter', 'sAlignRight', 'sMatchSize'].map(tipOf),

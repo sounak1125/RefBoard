@@ -19,6 +19,10 @@ the board removes it from the file on the next save; it does not wait for
 enough dead bytes the way a deleted image does. RefBoard 2.4.0 and earlier show
 a document's card as a picture and drop the document itself when they save.
 
+A storyboard is stored as a group with its shots' text beside it. RefBoard 2.5.0
+and earlier open it as a plain group of pictures, without the text, and drop the
+text when they save.
+
 When replacing a board file, RefBoard temporarily keeps the previous file as
 `Name.refboard.bak`. A successful replacement removes this temporary backup.
 If replacement is interrupted and the main file is missing, RefBoard restores

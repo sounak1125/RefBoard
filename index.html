@@ -470,6 +470,103 @@ body.board-active:not(.titlebar-revealed) #selbar{ top:var(--float-gap); }
 }
 #matchSizePop .mi .k{ margin-left:auto; padding-left:14px; }
 
+/* ---------- storyboards ---------- */
+#selbar .sel-can-sb-only, #selbar .sel-sb-only{ display:none; }
+#selbar.can-sb .sel-can-sb-only.tb, #selbar.sb-sel .sel-sb-only.tb{ display:flex; }
+#selbar.can-sb .sel-can-sb-only.sep, #selbar.sb-sel .sel-sb-only.sep{ display:block; }
+#selbar.sb-sel :is(#sOrig, #sDragOut, #sTags, #sGroupName, #sGroupPack){ display:none; }
+#selbar.sb-sel #selcount{ min-width:54px; }
+#selbar .tb.tb-text{ width:auto; gap:7px; padding:0 11px 0 8px; font:inherit; font-size:12.5px; white-space:nowrap; }
+/* A fixed box at left:50% may only shrink-wrap to half the window; the bar is wider than that now. */
+#selbar{ width:max-content; max-width:calc(var(--split-left, 100vw) - var(--doc-w, 0px) - 16px); }
+#selcount{ white-space:nowrap; }
+/* A split pane or a small window has no room for the words; the icons keep their
+   tips. A class, because a media query sees the window and not the pane. */
+#selbar.compact .tb.tb-text{ width:34px; padding:0; }
+#selbar.compact .tb.tb-text span{ display:none; }
+/* A storyboard has the most buttons; closer together they all fit 680 px. */
+#selbar.compact.sb-sel .tb:not(.tb-menu){ width:32px; }
+#selbar.compact.sb-sel .sep{ margin:0 1px; }
+#selbar .tb.tb-text.on, #sStoryboard.open{ background:color-mix(in srgb, var(--acc) 22%, transparent); color:#fff; }
+#selbar .tb.tb-text.on::after, #sStoryboard.open::after{ display:none; }
+#selbar .sel-sb-only.tb:disabled{ opacity:.35; cursor:default; }
+/* The picture shape is information, so its text stays at every width. */
+#sSbShape{ flex:none; font:inherit; font-size:12.5px; white-space:nowrap; }
+#sSbShape.open{ background:color-mix(in srgb, var(--acc) 22%, transparent); color:#fff; }
+#sSbShape.open::after{ display:none; }
+#selbar .tb:focus-visible, :is(#sbPop, #sbShapePop) button:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
+#sbPop, #sbShapePop{
+  position:fixed; z-index:25; display:none; max-width:calc(100vw - 16px);
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:8px; box-shadow:0 8px 22px rgba(0,0,0,.3); backdrop-filter:blur(16px);
+}
+#sbPop.open{ display:grid; grid-template-columns:repeat(3,minmax(0,158px)); gap:6px; }
+#sbShapePop{ width:410px; }
+#sbShapePop.open{ display:block; }
+#sbPop [data-sb-make]{
+  min-width:0; padding:12px; border:1px solid var(--line); border-radius:9px;
+  background:var(--surface-2); color:var(--txt); font:inherit; text-align:left; cursor:pointer;
+}
+#sbPop [data-sb-make]:hover{ border-color:var(--line-strong); background:var(--surface-3); }
+#sbPop svg{ display:block; width:100%; height:auto; margin-bottom:10px; fill:color-mix(in srgb, var(--dim) 45%, transparent); }
+#sbPop svg .t{ fill:var(--dim); }
+#sbPop strong{ display:block; font-weight:600; }
+#sbPop [data-sb-make] span{ color:var(--mut); font-size:12px; }
+/* The picture shapes, the same in both popovers. */
+.sb-shapes{ grid-column:1 / -1; font-size:12.5px; }
+.sb-shapes-title{ padding:2px 4px 7px; color:var(--mut); }
+#sbPop .sb-shapes-title{ padding-top:6px; }
+.sb-shapes-row{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.sb-shapes button{
+  border:1px solid var(--line); border-radius:8px; background:var(--surface-2);
+  color:var(--mut); font:inherit; cursor:pointer;
+}
+.sb-shapes button:hover{ border-color:var(--line-strong); background:var(--surface-3); color:var(--txt); }
+.sb-shapes button.on{ border-color:var(--acc); background:color-mix(in srgb, var(--acc) 18%, var(--surface-2)); color:var(--txt); }
+.sb-shapes-row button{ display:grid; justify-items:center; gap:5px; min-width:0; padding:8px 2px 6px; }
+.sb-shape-box{ display:grid; place-items:center; height:24px; }
+.sb-shape-box i{ border:1.5px solid currentColor; border-radius:2px; }
+.sb-shapes form{ display:flex; align-items:center; gap:7px; padding:8px 0 0 4px; color:var(--mut); }
+.sb-shapes input{
+  flex:1; min-width:0; height:29px; padding:0 8px; border:1px solid var(--line); border-radius:7px;
+  background:var(--workspace); color:var(--txt); font:inherit; outline:none; user-select:text; -webkit-user-select:text;
+}
+.sb-shapes input:focus, .sb-shapes input.on{ border-color:var(--acc); }
+.sb-shapes input::placeholder{ color:var(--dim); opacity:1; }
+.sb-shapes form button{ height:29px; padding:0 13px; color:var(--txt); }
+.sb-shapes-error{ padding:6px 4px 1px; color:var(--danger); font-size:12px; }
+.sb-shapes-error:empty{ display:none; }
+/* The open shot's text: one small card beside its picture, the same size at
+   every zoom. Above the minimap, below the bars and their menus. */
+#sbEditor, #sbTitleEdit{ position:fixed; left:0; top:0; z-index:18; display:none; box-sizing:border-box; }
+#sbEditor{
+  grid-template-columns:auto minmax(0,1fr) auto; gap:6px; align-items:start;
+  width:340px; padding:9px; background:var(--surface-1); color:var(--txt);
+  border:1px solid var(--line-strong); border-radius:10px; box-shadow:0 8px 24px var(--shadow);
+  font:13px/19px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+#sbEditor.show{ display:grid; }
+#sbEditor textarea, #sbEditor input, #sbTitleEdit{
+  box-sizing:border-box; width:100%; min-width:0; margin:0; border:1px solid var(--line); border-radius:6px;
+  background:var(--workspace); color:var(--txt); font:inherit; outline:none;
+  user-select:text; -webkit-user-select:text;
+}
+#sbEditor textarea{
+  display:block; padding:3px 7px; resize:none; field-sizing:content; min-height:27px; max-height:min(160px, 22vh);
+  overflow:hidden auto; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
+}
+#sbEditor textarea:focus, #sbEditor input:focus, #sbTitleEdit:focus{ border-color:var(--acc); }
+#sbEditor ::placeholder, #sbTitleEdit::placeholder{ color:var(--dim); opacity:1; }
+.sbe-n{ min-width:18px; padding-top:4px; font-size:15px; font-weight:600; text-align:center; }
+.sbe-sec{ display:flex; align-items:center; gap:4px; color:var(--mut); }
+#sbEditor .sbe-sec input{ width:36px; height:27px; padding:0 6px; text-align:right; }
+#sbEditor [data-f="action"], .sbe-talk, .sbe-audio{ grid-column:1 / -1; }
+.sbe-talk{ display:flex; gap:6px; }
+.sbe-talk svg{ flex:none; width:15px; height:15px; margin:6px 0 0 2px; fill:none; stroke:var(--mut); stroke-width:2; stroke-linejoin:round; }
+.sbe-audio:empty{ display:none; }
+#sbTitleEdit{ width:300px; height:30px; padding:0 7px; font:600 16px/26px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+#sbTitleEdit.show{ display:block; }
+
 /* The filter panel sits beside the toolbar rather than over the board: while
    you are choosing tags you need to watch what dims. */
 .tag-panel{
@@ -3777,6 +3874,9 @@ try {
   <button class="tb" id="addCanvasBtn" data-tip-title="Canvas">
     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
   </button>
+  <button class="tb" id="addStoryboardBtn" data-tip-title="Storyboard" aria-label="Storyboard">
+    <svg viewBox="0 0 24 24"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5"/></svg>
+  </button>
 </div>
 </div>
 
@@ -3889,8 +3989,67 @@ try {
   </button>
 </div>
 
+<div id="sbPop" role="dialog" aria-label="Make a storyboard" aria-hidden="true">
+  <button type="button" data-sb-make="wide">
+    <svg viewBox="0 0 132 62" aria-hidden="true"><path d="M0 4h40v23H0zM46 4h40v23H46zM92 4h40v23H92z"/><path class="t" d="M0 33h34v4H0zM0 41h24v4H0zM46 33h38v4H46zM46 41h20v4H46zM92 33h30v4H92zM92 41h36v4H92z"/></svg>
+    <strong>Wide</strong><span>16:9, text below</span>
+  </button>
+  <button type="button" data-sb-make="vertical">
+    <svg viewBox="0 0 132 62" aria-hidden="true"><path d="M0 0h25v44H0zM35 0h25v44H35zM70 0h25v44H70zM105 0h25v44h-25z"/><path class="t" d="M0 49h25v4H0zM0 57h16v4H0zM35 49h20v4H35zM35 57h25v4H35zM70 49h25v4H70zM70 57h12v4H70zM105 49h22v4h-22zM105 57h18v4h-18z"/></svg>
+    <strong>Vertical</strong><span>9:16, for reels</span>
+  </button>
+  <button type="button" data-sb-make="list">
+    <svg viewBox="0 0 132 62" aria-hidden="true"><path d="M0 0h32v18H0zM0 22h32v18H0zM0 44h32v18H0z"/><path class="t" d="M40 4h52v4H40zM40 12h34v4H40zM100 4h32v4h-32zM40 26h44v4H40zM40 34h52v4H40zM100 26h24v4h-24zM40 48h50v4H40zM40 56h28v4H40zM100 48h30v4h-30z"/></svg>
+    <strong>Shot list</strong><span>Picture left, text right</span>
+  </button>
+</div>
+<div id="sbShapePop" role="dialog" aria-label="Picture shape" aria-hidden="true"></div>
+
+<div id="sbEditor" role="group" aria-label="Shot text">
+  <span class="sbe-n"></span>
+  <textarea data-f="camera" rows="1" placeholder="Camera" aria-label="Camera"></textarea>
+  <label class="sbe-sec"><input data-f="sec" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Seconds" autocomplete="off"><span>s</span></label>
+  <textarea data-f="action" rows="1" placeholder="What happens" aria-label="Action"></textarea>
+  <div class="sbe-talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><textarea data-f="talk" rows="1" placeholder="Dialogue" aria-label="Dialogue"></textarea></div>
+  <div class="sbe-audio" id="sbeAudio"></div>
+</div>
+<input id="sbTitleEdit" type="text" maxlength="48" placeholder="Name this storyboard" aria-label="Storyboard name" autocomplete="off" spellcheck="false">
+
 <div id="selbar" class="pill">
   <span id="selcount"></span>
+  <button class="tb tb-text sel-sb-only" data-sb-tpl="wide" aria-label="Wide" data-tip="16:9, text below">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5"/></svg><span>Wide</span>
+  </button>
+  <button class="tb tb-text sel-sb-only" data-sb-tpl="vertical" aria-label="Vertical" data-tip="9:16, for reels">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v11H4zM14 4h6v11h-6zM4 18.5h6M14 18.5h6"/></svg><span>Vertical</span>
+  </button>
+  <button class="tb tb-text sel-sb-only" data-sb-tpl="list" aria-label="Shot list" data-tip="Picture left, text right">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v5H3zM3 14h7v5H3zM13 5h8M13 8h5M13 15h8M13 18h5"/></svg><span>Shot list</span>
+  </button>
+  <button class="tb tb-menu sel-sb-only" id="sSbShape" data-tip="Picture shape" aria-haspopup="dialog" aria-expanded="false" aria-controls="sbShapePop">
+    <span>16:9</span><svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <span class="sep sel-sb-only"></span>
+  <button class="tb sel-sb-only" id="sSbAdd" data-tip="Add a shot" aria-label="Add a shot">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button class="tb sel-sb-only" id="sSbEarlier" data-tip="Move shot earlier" aria-label="Move shot earlier">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+  </button>
+  <button class="tb sel-sb-only" id="sSbLater" data-tip="Move shot later" aria-label="Move shot later">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  </button>
+  <button class="tb sel-sb-only" id="sSbPicture" data-tip="Picture tools" aria-label="Picture tools">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.8"/><path d="M3.5 16.5 9 11l4 4 3-3 4.5 4.5"/></svg>
+  </button>
+  <span class="sep sel-sb-only"></span>
+  <button class="tb sel-sb-only" id="sSbCopy" data-tip="Copy shot list as text" aria-label="Copy shot list as text">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5.5H6.5A1.5 1.5 0 0 0 5 7v12a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V7a1.5 1.5 0 0 0-1.5-1.5H15M8.5 12h7M8.5 16h5"/></svg>
+  </button>
+  <button class="tb sel-sb-only" id="sSbPdf" data-tip="Export a printable PDF" aria-label="Export a printable PDF">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg>
+  </button>
+  <span class="sep sel-sb-only"></span>
   <button class="tb" id="sCopy" data-tip="Copy  (Ctrl+C)">
     <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
   </button>
@@ -3978,6 +4137,10 @@ try {
       <rect x="12" y="7" width="8" height="10" rx="1.2"/>
     </svg>
     <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <span class="sep sel-can-sb-only"></span>
+  <button class="tb tb-text sel-can-sb-only" id="sStoryboard" data-tip="Make a storyboard" aria-label="Make a storyboard" aria-haspopup="dialog" aria-expanded="false" aria-controls="sbPop">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5"/></svg><span>Storyboard</span>
   </button>
   <span class="sep sel-group-only"></span>
   <input type="text" id="sGroupName" class="group-name-inp sel-group-only"
@@ -4731,6 +4894,30 @@ import { inpaintGrowPx, isUsableLasso, lassoBounds, cropRegion, appendLassoPoint
 import { drawCropWindow, growRect, segmentDirtyRect, shadowReach } from './scripts/draw-stroke.mjs';
 import { snipRowPosition } from './scripts/snip-placement.mjs';
 import {
+  cleanSeconds,
+  coverCrop,
+  coverSlack,
+  createShot,
+  drawStoryboardLayout,
+  moveShot,
+  normalizeStoryboard,
+  parseRatio,
+  SB_EMPTY_SHOTS,
+  SB_FIELDS,
+  SB_RATIOS,
+  SB_W,
+  setStoryboardRatio,
+  setStoryboardTemplate,
+  shotListText,
+  storyboardColors,
+  storyboardDrop,
+  storyboardHit,
+  storyboardLayout,
+  storyboardShape,
+  storyboardSheet,
+  storyboardViewerParts,
+} from './scripts/storyboard.mjs';
+import {
   DOC_CLIP_TEXT_MAX,
   DOC_ORIGIN,
   DOC_READER_URL,
@@ -5085,6 +5272,8 @@ const layout = createSpatialIndex({
   bounds: itemBoardAABB,
   isGroup: it => isGroupItem(it),
   groupIdOf: it => it?.groupId || null,
+  // A storyboard is content of its own: its text and empty shots count too.
+  ownBounds: it => (isStoryboard(it) ? it : null),
 });
 const selectedItems = () => state.items.filter(i => state.sel.has(i.id));
 const invalidate = () => { dirty = true; };
@@ -5100,6 +5289,15 @@ const isInkItem = it => it?.kind === 'ink';
 const isAnnotationItem = it => isArrowItem(it) || isInkItem(it);
 const isGroupItem = it => it?.kind === 'group';
 const isGroupableItem = it => isImageItem(it) || isNoteItem(it);
+// A storyboard is a group that lays its own pictures out (scripts/storyboard.mjs).
+const isStoryboard = it => isGroupItem(it) && !!it.storyboard;
+// The storyboard an item's picture belongs to, or null.
+const storyboardOf = it => {
+  const g = it?.groupId ? byId(it.groupId) : null;
+  return isStoryboard(g) ? g : null;
+};
+// What Fit view frames: a plain group is only a line around its contents.
+const fittableItems = () => state.items.filter(it => !isGroupItem(it) || isStoryboard(it));
 const GROUP_MIN_PADDING = 40;
 const GROUP_DEFAULT_PADDING = GROUP_MIN_PADDING;
 const GROUP_FRAME_HIT_PX = 10;
@@ -5158,6 +5356,7 @@ function groupChromeZoomDivisor() {
 function groupUiRect(group) {
   // Membership comes from the index; the geometry is read live, because a
   // gesture asks for the frame between moving the children and announcing it.
+  if (isStoryboard(group)) return { x: group.x, y: group.y, w: group.w, h: group.h };
   const kids = childrenOfGroup(group.id);
   if (!kids.length) return { x: group.x, y: group.y, w: group.w, h: group.h };
   const bb = bboxOf(kids);
@@ -5195,6 +5394,11 @@ function marqueeSelectionIds(bx1, by1, bx2, by2, keep = new Set()) {
       }
     }
   }
+  // A marquee over a storyboard's text or empty shots takes it too.
+  for (const g of layout.groups()) {
+    if (!isStoryboard(g) || !itemPassesTagFilter(g)) continue;
+    if (g.x < bx2 && g.x + g.w > bx1 && g.y < by2 && g.y + g.h > by1) { promotedGroups.add(g.id); hits.add(g.id); }
+  }
 
   // Marquee selection treats grouped content atomically. Direct clicks still
   // select children, but a marquee touching any child resolves to its group.
@@ -5223,6 +5427,7 @@ function idsIncludeLockedGroupItems(ids) {
 
 function syncGroupFrame(group) {
   if (!group || !isGroupItem(group)) return;
+  if (isStoryboard(group)) { layoutStoryboard(group); return; }
   const kids = childrenOfGroup(group.id);
   const pad = groupPadding(group);
   if (!kids.length) {
@@ -5296,6 +5501,7 @@ function layoutItemsInGroup(group, items) {
 
 function packGroup(group) {
   if (!group || !isGroupItem(group)) return;
+  if (isStoryboard(group)) { toast('A storyboard keeps its own layout'); return; }
   const kids = childrenOfGroup(group.id);
   if (kids.length < 2) { toast('Need at least 2 items to pack'); return; }
   pushUndo();
@@ -5308,8 +5514,8 @@ function toggleGroupLock(group) {
   if (!group || !isGroupItem(group)) return;
   pushUndo();
   group.locked = !group.locked;
-  scheduleSave(); invalidate();
-  toast(group.locked ? 'Group locked' : 'Group unlocked');
+  updateSelBar(); scheduleSave(); invalidate();
+  toast(`${isStoryboard(group) ? 'Storyboard' : 'Group'} ${group.locked ? 'locked' : 'unlocked'}`);
 }
 
 function setGroupColor(group, hex) {
@@ -5322,7 +5528,7 @@ function setGroupColor(group, hex) {
 }
 
 function createGroupFromSelection() {
-  const items = selectedItems().filter(isGroupableItem);
+  const items = selectedItems().filter(it => isGroupableItem(it) && !storyboardOf(it));
   if (items.length < 2) { toast('Select at least 2 images or notes to group'); return; }
   pushUndo();
   const bb = bboxOf(items);
@@ -5348,7 +5554,7 @@ function removeItemFromGroup(item) {
   const group = byId(gid);
   if (!group) return;
   const remaining = childrenOfGroup(gid);
-  if (!remaining.length) {
+  if (!remaining.length && !isStoryboard(group)) {
     state.items = state.items.filter(i => i.id !== gid);
     invalidateWorkspaceBBox();
   }
@@ -5367,6 +5573,8 @@ function assignItemToGroup(item, group) {
 
 function ungroupGroup(group) {
   if (!group || !isGroupItem(group)) return;
+  // Its text has nowhere to go outside a storyboard.
+  if (isStoryboard(group)) { toast('Drag pictures out of a storyboard to take them back'); return; }
   pushUndo();
   const kids = childrenOfGroup(group.id);
   for (const c of kids) c.groupId = null;
@@ -5403,7 +5611,7 @@ function groupLabelFont(g) {
 
 function groupLabelBoardRect(g) {
   const name = (g.name || '').trim();
-  if (!name) return null;
+  if (!name || isStoryboard(g)) return null;
   const fontSize = groupLabelFontSizeBoard(g);
   ctx.save();
   ctx.font = groupLabelFont(g);
@@ -5469,8 +5677,10 @@ function itemCenterInGroup(item, group) {
 }
 
 function findDropTargetGroup(movingIds) {
-  const movers = [...movingIds].map(id => byId(id)).filter(it => it && isGroupableItem(it));
+  // A storyboard moves whole: dropping it on a group must not empty it.
+  const movers = [...movingIds].map(id => byId(id)).filter(it => it && isGroupableItem(it) && !storyboardOf(it));
   if (!movers.length) return null;
+  const pictures = storyboardMovers(movers, movingIds);
   const moverBb = bboxOf(movers);
   const centerX = moverBb.x + moverBb.w / 2;
   const centerY = moverBb.y + moverBb.h / 2;
@@ -5478,6 +5688,7 @@ function findDropTargetGroup(movingIds) {
     if (g.locked) continue;
     if (movingIds.has(g.id)) continue;
     if (movers.some(m => m.groupId === g.id)) continue;
+    if (isStoryboard(g) && !pictures.length) continue;
     const r = itemUiRect(g);
     if (centerX >= r.x && centerX <= r.x + r.w && centerY >= r.y && centerY <= r.y + r.h) return g;
   }
@@ -5552,6 +5763,1121 @@ function syncGroupFramesForItems(items) {
 function syncMovedGroupFrames(orig) {
   syncGroupFramesForItems(orig.map(o => byId(o.id)));
 }
+
+/* ================= storyboards =================
+   A storyboard is a group with a `storyboard` record (scripts/storyboard.mjs
+   says what is in it and why it is a group). Its frame and text are drawn from
+   a layout; its pictures are ordinary image items placed by that layout, each
+   naming its shot in `panelId`. An image in a storyboard also keeps `sbBase`,
+   the crop it came with, and `sbPos`, which part of it shows in the frame. */
+let sbActive = null;       // { gid, shotId }: the shot whose text is open
+let sbReframeId = null;    // the picture being slid inside its frame
+let sbTitleGid = null;     // the storyboard whose name is being typed
+let sbFillTarget = null;   // { gid, shotId }: where the file picker's picture goes
+let sbTypingUndo = false;  // this visit to a field already has its undo step
+let sbTheme = {};
+const sbLayouts = new WeakMap();
+const sbTextWidths = new Map();
+const SHEET_IMAGE_EDGE = 1024;       // about 300 dpi for a third of an A4 page
+const SB_CARD_W = 340, SB_TITLE_W = 300;   // CSS pixels at every zoom
+let sbCardSpot = null;     // { shotId, side, key }: which side of the picture the open card is on
+
+function sbMeasure(text, font) {
+  const key = font + '\n' + text;
+  let w = sbTextWidths.get(key);
+  if (w === undefined) {
+    const g = getMeasureCtx();
+    g.font = font;
+    w = g.measureText(text).width;
+    if (sbTextWidths.size > 20000) sbTextWidths.clear();
+    sbTextWidths.set(key, w);
+  }
+  return w;
+}
+
+function storyboardLayoutOf(g) {
+  const key = JSON.stringify([g.name, g.storyboard.tpl, g.storyboard.ratio, g.storyboard.shots]);
+  const cached = sbLayouts.get(g);
+  if (cached?.key === key) return cached.layout;
+  const result = storyboardLayout(g.storyboard, { title: g.name, measure: sbMeasure });
+  sbLayouts.set(g, { key, layout: result });
+  return result;
+}
+
+const storyboardColorsOf = g => storyboardColors(sbTheme, g.color);
+const singleSelectedItem = () => (state.sel.size === 1 ? byId([...state.sel][0]) : null);
+const storyboardAtItem = it => (isStoryboard(it) ? it : storyboardOf(it));
+const storyboardPicture = (g, shotId) => childrenOfGroup(g.id).find(it => it.panelId === shotId) || null;
+const activeStoryboard = () => (sbActive ? byId(sbActive.gid) : null);
+
+function storyboardHasPicture(g) {
+  const ids = new Set(childrenOfGroup(g.id).map(it => it.panelId));
+  return shotId => ids.has(shotId);
+}
+
+const storyboardHitAt = (g, bx, by) =>
+  storyboardHit(storyboardLayoutOf(g), (bx - g.x) / g.storyboard.scale, (by - g.y) / g.storyboard.scale);
+
+function drawStoryboard(c, g, { hints = false } = {}) {
+  c.save();
+  if (state.boardGray) c.filter = 'grayscale(1)';
+  c.translate(g.x, g.y);
+  c.scale(g.storyboard.scale, g.storyboard.scale);
+  drawStoryboardLayout(c, storyboardLayoutOf(g), storyboardColorsOf(g), { hints, hasPicture: storyboardHasPicture(g),
+    openShot: hints && sbActive?.gid === g.id && sbEditorEl.classList.contains('show') ? sbActive.shotId : null });
+  c.restore();
+}
+
+function adoptStoryboardPicture(it, shotId) {
+  it.panelId = shotId;
+  it.sbBase = cropOf(it);
+  it.sbPos = { x: 0.5, y: 0.5 };
+  it.rot = 0;
+}
+
+/* Puts every picture in its frame and gives the group its size. Any image that
+   reached the group some other way (a duplicate, an older version) becomes a
+   shot of its own, and anything that is not an image is let go. */
+function layoutStoryboard(g) {
+  const { shots } = g.storyboard;
+  const pictures = new Map();
+  // Undo changes groupId in place, which the index cannot see: a stale list
+  // here would take a picture straight back in.
+  invalidateWorkspaceBBox();
+  for (const it of childrenOfGroup(g.id)) {
+    if (!isImageItem(it)) { it.groupId = null; continue; }
+    const at = shots.findIndex(s => s.id === it.panelId);
+    if (at >= 0 && !pictures.has(it.panelId)) { pictures.set(it.panelId, it); continue; }
+    const shot = createShot(uid());
+    shots.splice(at >= 0 ? at + 1 : shots.length, 0, shot);
+    if (at >= 0) it.panelId = shot.id; else adoptStoryboardPicture(it, shot.id);
+    pictures.set(shot.id, it);
+  }
+  const lay = storyboardLayoutOf(g);
+  const k = g.storyboard.scale;
+  for (const s of lay.shots) {
+    const it = pictures.get(s.id);
+    if (!it) continue;
+    it.x = g.x + s.pic.x * k;
+    it.y = g.y + s.pic.y * k;
+    it.w = s.pic.w * k;
+    it.h = s.pic.h * k;
+    it.rot = 0;
+    if (!it.sbBase) { it.sbBase = cropOf(it); it.sbPos = { x: 0.5, y: 0.5 }; }
+    const im = images.get(it.imgId);
+    if (im?.w > 0 && im?.h > 0) it.crop = coverCrop(it.sbBase, im.w, im.h, s.pic.w / s.pic.h, it.sbPos);
+  }
+  g.w = lay.w * k;
+  g.h = lay.h * k;
+  g.rot = 0;
+  invalidateWorkspaceBBox();
+}
+
+function layoutStoryboards() {
+  for (const g of groupItems()) if (isStoryboard(g)) layoutStoryboard(g);
+}
+
+/** One undoable change to a storyboard. */
+function editStoryboard(g, change) {
+  if (g.locked) { toast('Storyboard is locked'); return false; }
+  pushUndo();
+  change(g.storyboard);
+  layoutStoryboard(g);
+  updateSelBar(); scheduleSave(); invalidate();
+  return true;
+}
+
+/* ---------- making one ---------- */
+
+/* The images a storyboard would be made from, in the order they were picked.
+   A plain group stands for its images. */
+function storyboardSourceImages() {
+  const picked = new Set();
+  for (const id of orderedSelectedIds()) {
+    const it = byId(id);
+    if (isGroupItem(it) && !isStoryboard(it)) {
+      for (const kid of sortItemsForExport(childrenOfGroup(it.id).filter(isImageItem), 'visual', boundsOf)) picked.add(kid);
+    } else if (isImageItem(it)) picked.add(it);
+  }
+  return [...picked].filter(it => !isDocCard(it) && !storyboardOf(it));
+}
+
+/* Runs on every pointermove of a marquee, so it stops at the second image. */
+function selectionCanStoryboard() {
+  let n = 0;
+  for (const id of state.sel) {
+    const it = byId(id);
+    if (!it || isStoryboard(it) || storyboardOf(it)) continue;
+    if (isImageItem(it) && !isDocCard(it)) n++;
+    else if (isGroupItem(it)) n += childrenOfGroup(it.id).filter(isImageItem).length;
+    if (n >= 2) return true;
+  }
+  return false;
+}
+
+/** The first clear place for a w x h box at or below y. */
+function clearSpotBelow(x, y, w, h, gap) {
+  for (let i = 0; i < 200; i++) {
+    const hits = layout.queryRect(x, y, w, h).map(boundsOf)
+      .concat(groupItems().map(itemUiRect).filter(r => r.x < x + w && r.x + r.w > x && r.y < y + h && r.y + r.h > y));
+    if (!hits.length) return y;
+    y = Math.max(...hits.map(r => r.y + r.h)) + gap;
+  }
+  return y;
+}
+
+function createStoryboard({ x, y, scale, tpl, ratio, shots }) {
+  const g = normalizeItem({ id: uid(), kind: 'group', x, y, w: 40, h: 40, storyboard: { tpl, ratio, scale, shots } });
+  state.items.push(g);
+  invalidateWorkspaceBBox();
+  layoutStoryboard(g);
+  return g;
+}
+
+function announceStoryboard(g, message) {
+  state.sel = new Set([g.id]);
+  resetSelectionOrder([g.id]);
+  state.anchorId = g.id;
+  sbActive = g.storyboard.shots.length ? { gid: g.id, shotId: g.storyboard.shots[0].id } : null;
+  updateSelBar(); scheduleSave(); invalidate(); updateEmpty();
+  void fitTo([g], { animate: true });
+  const entry = boardHistory.finalize();
+  toast(message, entry ? { duration: 6000, actionLabel: 'Undo', onAction: () => { hideToast(); void undo(entry); } } : undefined);
+}
+
+function makeStoryboard(tpl, ratio) {
+  closeStoryboardPop();
+  const sources = storyboardSourceImages();
+  if (!sources.length) { toast('Select images first'); return; }
+  finishNoteEdit();
+  exitCropMode();
+  pushUndo();
+  const bb = bboxOf(sources);
+  // About the size of what it was made from: three columns of the usual image.
+  const widths = sources.map(it => it.w).sort((a, b) => a - b);
+  const scale = Math.max(bb.w, widths[widths.length >> 1] * 3) / SB_W;
+  const shots = sources.map(() => createShot(uid()));
+  const g = createStoryboard({ x: bb.x, y: bb.y + bb.h, scale, tpl, ratio, shots });
+  // Copies: they share the stored picture, so this costs no space.
+  const copies = sources.map((it, i) => {
+    const copy = normalizeItem({ ...it, id: uid(), groupId: g.id, tags: [], clipDocId: undefined, clipAt: undefined });
+    adoptStoryboardPicture(copy, shots[i].id);
+    return copy;
+  });
+  state.items = state.items.filter(it => it !== g);
+  const gap = 60 * scale;
+  g.y = clearSpotBelow(g.x, bb.y + bb.h + gap, g.w, g.h, gap);
+  state.items.push(g, ...copies);
+  invalidateWorkspaceBBox();
+  layoutStoryboard(g);
+  const n = copies.length;
+  announceStoryboard(g, `Storyboard made from ${n} image${n === 1 ? '' : 's'}. The originals stay where they were.`);
+}
+
+function addEmptyStoryboard(pos = null) {
+  finishNoteEdit();
+  exitCropMode();
+  const { w: vw } = boardSize();
+  const scale = (vw * 0.62) / state.view.s / SB_W;
+  const [cx, cy] = pos || toBoard(...boardCenter());
+  pushUndo();
+  const shots = Array.from({ length: SB_EMPTY_SHOTS }, () => createShot(uid()));
+  const g = createStoryboard({ x: 0, y: 0, scale, tpl: 'wide', shots });
+  g.x = cx - g.w / 2;
+  const top = cy - g.h / 2;
+  g.y = top;
+  // Not on top of something already there.
+  state.items = state.items.filter(it => it !== g);
+  invalidateWorkspaceBBox();
+  g.y = clearSpotBelow(g.x, top, g.w, g.h, 60 * scale);
+  state.items.push(g);
+  layoutStoryboard(g);
+  announceStoryboard(g, 'Empty storyboard. Drop images into it, or start with the text.');
+}
+
+/* Pack all lays the loose items out from 0,0 without looking at groups. */
+function keepStoryboardsClearOf(box) {
+  const gap = 24;
+  let floor = box.y + box.h + gap;
+  for (const g of groupItems().filter(isStoryboard).sort((a, b) => a.y - b.y)) {
+    if (g.x >= box.x + box.w || g.x + g.w <= box.x || g.y >= floor || g.y + g.h <= box.y) continue;
+    g.y = floor;
+    layoutStoryboard(g);
+    floor = g.y + g.h + gap;
+  }
+}
+
+/* ---------- pictures in and out ---------- */
+
+/* Which of the moving items may go into a storyboard: loose pictures, not a
+   whole group that happens to pass over it, and not document cards. */
+function storyboardMovers(movers, movingIds) {
+  return movers.filter(it => isImageItem(it) && !isDocCard(it) && !(it.groupId && movingIds.has(it.groupId)) && !storyboardOf(it));
+}
+
+/* Puts loose images into a storyboard at a board point (or into one given
+   shot). The caller has already taken the undo step. */
+function placePicturesOnStoryboard(g, pictures, bx, by, shotId = null) {
+  if (!pictures.length || g.locked) return;
+  const { shots, scale } = g.storyboard;
+  const has = storyboardHasPicture(g);
+  const taken = new Set(shots.filter(s => has(s.id)).map(s => s.id));
+  const drop = storyboardDrop(storyboardLayoutOf(g), (bx - g.x) / scale, (by - g.y) / scale, s => !taken.has(s.id));
+  let at = shotId ? shots.findIndex(s => s.id === shotId) : drop.fill ?? -1;
+  let filling = at >= 0;
+  if (!filling) at = drop.index;
+  const ordered = pictures.length > 1 ? sortItemsForExport(pictures, 'visual', boundsOf) : pictures;
+  let first = null;
+  for (const it of ordered) {
+    let shot = filling ? shots[at] : null;
+    if (shot && taken.has(shot.id)) {
+      // Only the shot asked for by name is replaced; the rest go in between.
+      if (shot.id === shotId && !first) {
+        const old = storyboardPicture(g, shot.id);
+        state.items = state.items.filter(i => i !== old);
+      } else { shot = null; filling = false; }
+    }
+    if (!shot) { shot = createShot(uid()); shots.splice(at, 0, shot); }
+    if (it.groupId) removeItemFromGroup(it);
+    it.groupId = g.id;
+    adoptStoryboardPicture(it, shot.id);
+    taken.add(shot.id);
+    first ||= shot;
+    at++;
+  }
+  invalidateWorkspaceBBox();
+  insertGroupBeforeChildren(g, childrenOfGroup(g.id).map(c => c.id));
+  layoutStoryboard(g);
+  demoteUnreferencedImages();
+  state.sel = new Set([g.id]);
+  resetSelectionOrder([g.id]);
+  sbActive = { gid: g.id, shotId: first.id };
+}
+
+/* Newly added images land in a storyboard when the picker was opened from one
+   of its shots, or when they were dropped or pasted onto it. */
+function placeInStoryboard(added, pos) {
+  const pictures = added.filter(it => !isDocCard(it));
+  const wanted = sbFillTarget && byId(sbFillTarget.gid);
+  if (isStoryboard(wanted) && wanted.storyboard.shots.some(s => s.id === sbFillTarget.shotId)) {
+    placePicturesOnStoryboard(wanted, pictures, wanted.x, wanted.y, sbFillTarget.shotId);
+  } else if (pos) {
+    const g = groupItems().filter(isStoryboard).reverse().find(b => !b.locked && pointInBoardRect(pos[0], pos[1], b));
+    if (g) placePicturesOnStoryboard(g, pictures, pos[0], pos[1]);
+  }
+  sbFillTarget = null;
+}
+
+/** Hands a picture back to the board as it was before the storyboard. */
+function releaseStoryboardPicture(it, cx, cy) {
+  const base = it.sbBase || cropOf(it);
+  const im = images.get(it.imgId);
+  it.groupId = null;
+  it.crop = { ...base };
+  if (im?.w > 0 && im?.h > 0) it.h = it.w * ((base.b - base.t) * im.h) / ((base.r - base.l) * im.w);
+  delete it.panelId;
+  delete it.sbBase;
+  delete it.sbPos;
+  it.x = cx - it.w / 2;
+  it.y = cy - it.h / 2;
+  state.items = [...state.items.filter(i => i !== it), it];
+  invalidateWorkspaceBBox();
+}
+
+function takePictureOut(g, shotId, cx, cy) {
+  const it = storyboardPicture(g, shotId);
+  if (!it) return;
+  const n = g.storyboard.shots.findIndex(s => s.id === shotId) + 1;
+  pushUndo();
+  releaseStoryboardPicture(it, cx, cy);
+  layoutStoryboard(g);
+  updateSelBar(); scheduleSave(); invalidate();
+  toast(`Shot ${n}'s picture is back on the board. Its text stays.`);
+}
+
+function pickPictureForShot(g, shotId) {
+  if (g.locked) { toast('Storyboard is locked'); return; }
+  sbFillTarget = { gid: g.id, shotId };
+  filePick.click();
+}
+
+/* ---------- shots ---------- */
+
+function openStoryboardShot(g, shotId, field = null) {
+  state.sel = new Set([g.id]);
+  resetSelectionOrder([g.id]);
+  state.anchorId = g.id;
+  sbActive = shotId ? { gid: g.id, shotId } : null;
+  updateSelBar(); invalidate();
+  if (field) focusStoryboardField(field);
+}
+
+function closeStoryboardShot() {
+  if (!sbActive && !sbTitleGid) return;
+  sbActive = null;
+  finishStoryboardTitle();
+  updateSelBar(); invalidate();
+}
+
+function stepStoryboardShot(step, field = null) {
+  const g = activeStoryboard();
+  if (!isStoryboard(g)) return false;
+  const { shots } = g.storyboard;
+  const next = shots[shots.findIndex(s => s.id === sbActive.shotId) + step];
+  if (!next) return false;
+  openStoryboardShot(g, next.id, field);
+  return true;
+}
+
+function addStoryboardShot(g, after = null) {
+  const shot = createShot(uid());
+  const at = after ? g.storyboard.shots.findIndex(s => s.id === after) + 1 : g.storyboard.shots.length;
+  if (editStoryboard(g, sb => sb.shots.splice(at, 0, shot))) openStoryboardShot(g, shot.id);
+}
+
+function moveActiveShot(step) {
+  const g = activeStoryboard();
+  if (!g) return;
+  const from = g.storyboard.shots.findIndex(s => s.id === sbActive.shotId);
+  const to = from + step;
+  if (to < 0 || to >= g.storyboard.shots.length) return;
+  editStoryboard(g, sb => { sb.shots = moveShot(sb.shots, from, step > 0 ? to + 1 : to); });
+}
+
+function removeActiveShot() {
+  const g = activeStoryboard();
+  if (!isStoryboard(g) || state.sel.size !== 1 || !state.sel.has(g.id)) return false;
+  const at = g.storyboard.shots.findIndex(s => s.id === sbActive.shotId);
+  if (at < 0) return false;
+  const picture = storyboardPicture(g, sbActive.shotId);
+  const next = g.storyboard.shots[at + 1] || g.storyboard.shots[at - 1] || null;
+  editStoryboard(g, sb => {
+    sb.shots.splice(at, 1);
+    if (picture) { state.items = state.items.filter(it => it !== picture); invalidateWorkspaceBBox(); }
+    sbActive = next ? { gid: g.id, shotId: next.id } : null;
+  });
+  demoteUnreferencedImages();
+  return true;
+}
+
+function duplicateActiveShot() {
+  const g = activeStoryboard();
+  if (!isStoryboard(g) || state.sel.size !== 1 || !state.sel.has(g.id)) return false;
+  const at = g.storyboard.shots.findIndex(s => s.id === sbActive.shotId);
+  const picture = storyboardPicture(g, sbActive.shotId);
+  const copy = createShot(uid(), g.storyboard.shots[at]);
+  if (editStoryboard(g, sb => {
+    sb.shots.splice(at + 1, 0, copy);
+    if (picture) {
+      state.items.push(normalizeItem({ ...JSON.parse(JSON.stringify(picture)), id: uid(), panelId: copy.id }));
+      reconcileGroupOrder();
+    }
+  })) openStoryboardShot(g, copy.id);
+  return true;
+}
+
+async function copyShotList(g) {
+  await copyText(shotListText(g.name, g.storyboard.shots));
+  const n = g.storyboard.shots.length;
+  toast(`Copied ${n} shot${n === 1 ? '' : 's'} as text`);
+}
+
+function exportStoryboardPdf(g) {
+  if (!g.storyboard.shots.length) { toast('Add a shot first'); return Promise.resolve(); }
+  const name = g.name || 'Storyboard';
+  return runViewerOrPdfExport('pdf', {
+    name,
+    items: childrenOfGroup(g.id),
+    payload(plan, embedded) {
+      const index = new Map(plan.list.map((e, i) => [e.key, i]));
+      return {
+        v: 1, name, bg: '#ffffff', gray: 0, bounds: { x: 0, y: 0, w: 1123, h: 794 },
+        images: embedded, items: [], tags: [], allowSave: 0,
+        sheet: storyboardSheet(g.name, g.storyboard, shot => {
+          const it = storyboardPicture(g, shot.id);
+          const ref = it && plan.refs.get(it.id);
+          return ref ? { img: index.get(ref.key), crop: ref.crop, fx: it.flipX, fy: it.flipY, gray: it.gray || state.boardGray } : null;
+        }),
+      };
+    },
+  });
+}
+
+/* ---------- pointer ---------- */
+
+/* A press on a picture frame opens that shot and may become a drag of it. */
+function storyboardPointerDown(g, it, sx, sy) {
+  if (sbReframeId && it.id === sbReframeId) {
+    mode = { type: 'sbPan', it, start: { ...it.sbPos }, sx, sy, pushed: false };
+    return true;
+  }
+  const hit = storyboardHitAt(g, ...toBoard(sx, sy));
+  if (hit.zone !== 'pic') return false;
+  openStoryboardShot(g, hit.id);
+  if (!g.locked) mode = { type: 'sbShot', gid: g.id, shotId: hit.id, sx, sy, x: sx, y: sy, pushed: false, target: null };
+  return true;
+}
+
+function clickStoryboard(g, sx, sy) {
+  const hit = storyboardHitAt(g, ...toBoard(sx, sy));
+  if (hit.zone === 'title') { openStoryboardShot(g, null); if (!g.locked) editStoryboardTitle(g); return; }
+  if (hit.id) openStoryboardShot(g, hit.id, g.locked ? null : hit.field || null);
+  else openStoryboardShot(g, null);
+}
+
+function doubleClickStoryboard(g, it, sx, sy) {
+  const hit = storyboardHitAt(g, ...toBoard(sx, sy));
+  if (hit.zone !== 'pic') return;
+  const picture = storyboardPicture(g, hit.id);
+  if (picture) startReframe(picture);
+  else pickPictureForShot(g, hit.id);
+}
+
+function storyboardCursor(g, it, sx, sy) {
+  if (sbReframeId && it.id === sbReframeId) return 'move';
+  const { zone } = storyboardHitAt(g, ...toBoard(sx, sy));
+  if (g.locked) return 'default';
+  return zone === 'pic' ? 'grab' : zone === 'frame' ? 'default' : 'text';
+}
+
+/* Where the dragged shot would land: { g, drop } in whichever storyboard is
+   under the pointer, or null for the open board. */
+function storyboardUnder(sx, sy, { fill = false } = {}) {
+  const [bx, by] = toBoard(sx, sy);
+  const g = groupItems().filter(isStoryboard).reverse().find(b => !b.locked && pointInBoardRect(bx, by, b));
+  if (!g) return null;
+  const has = storyboardHasPicture(g);
+  const { scale } = g.storyboard;
+  return { g, drop: storyboardDrop(storyboardLayoutOf(g), (bx - g.x) / scale, (by - g.y) / scale, fill ? s => !has(s.id) : null) };
+}
+
+function dragStoryboardShot(sx, sy, dx, dy) {
+  if (!mode.pushed) {
+    if (Math.hypot(dx, dy) < 4) return;
+    mode.pushed = true;
+    canvas.style.cursor = 'grabbing';
+  }
+  mode.x = sx;
+  mode.y = sy;
+  mode.target = storyboardUnder(sx, sy);
+  invalidate();
+}
+
+function dropStoryboardShot(sx, sy) {
+  const from = byId(mode.gid);
+  const at = from?.storyboard.shots.findIndex(s => s.id === mode.shotId) ?? -1;
+  invalidate();
+  if (at < 0) return;
+  const target = storyboardUnder(sx, sy);
+  if (!target) {
+    if (storyboardPicture(from, mode.shotId)) takePictureOut(from, mode.shotId, ...toBoard(sx, sy));
+    return;
+  }
+  const { g, drop } = target;
+  if (g === from) {
+    if (drop.index === at || drop.index === at + 1) return;
+    editStoryboard(g, sb => { sb.shots = moveShot(sb.shots, at, drop.index); });
+    return;
+  }
+  const picture = storyboardPicture(from, mode.shotId);
+  const shot = from.storyboard.shots[at];
+  editStoryboard(g, sb => {
+    from.storyboard.shots.splice(at, 1);
+    // A copied storyboard has the same shot ids as the one it came from.
+    if (sb.shots.some(s => s.id === shot.id)) shot.id = uid();
+    sb.shots.splice(drop.index, 0, shot);
+    if (picture) { picture.panelId = shot.id; picture.groupId = g.id; reconcileGroupOrder(); }
+    layoutStoryboard(from);
+  });
+  openStoryboardShot(g, shot.id);
+}
+
+/* ---------- moving a picture inside its frame ---------- */
+
+function pictureSlack(it) {
+  const g = storyboardOf(it);
+  const im = images.get(it.imgId);
+  return g && im?.w > 0 ? coverSlack(it.sbBase || cropOf(it), im.w, im.h, storyboardShape(g.storyboard).aspect) : { x: 0, y: 0 };
+}
+
+function startReframe(it) {
+  const g = storyboardOf(it);
+  if (!g) return;
+  if (g.locked) { toast('Storyboard is locked'); return; }
+  const slack = pictureSlack(it);
+  if (slack.x < 0.005 && slack.y < 0.005) { toast('This picture already fits its frame'); return; }
+  openStoryboardShot(g, it.panelId);
+  sbReframeId = it.id;
+  updateCursor(mouse.x, mouse.y);
+  toast('Drag the picture to choose what shows, Esc to finish');
+}
+
+function panStoryboardPicture(dx, dy) {
+  const { it, start } = mode;
+  if (!mode.pushed) {
+    if (Math.hypot(dx, dy) < 2) return;
+    mode.pushed = true;
+    pushUndo();
+  }
+  const slack = pictureSlack(it);
+  const step = (d, size, room, flip) => (room > 0 ? (flip ? 1 : -1) * d / (size * state.view.s * room) : 0);
+  it.sbPos = {
+    x: clamp(start.x + step(dx, it.w, slack.x, it.flipX), 0, 1),
+    y: clamp(start.y + step(dy, it.h, slack.y, it.flipY), 0, 1),
+  };
+  layoutStoryboard(storyboardOf(it));
+  scheduleSave(); invalidate();
+}
+
+/** Escape, one step at a time: out of reframing, the picture's tools, the shot. */
+function stepOutOfStoryboard() {
+  if (storyboardAtItem(singleSelectedItem()) && menuEl.classList.contains('show')) { closeMenu(); return true; }
+  if (sbReframeId) { sbReframeId = null; updateCursor(mouse.x, mouse.y); toast('Picture placed'); return true; }
+  const only = singleSelectedItem();
+  const g = storyboardOf(only);
+  if (g) { openStoryboardShot(g, only.panelId); return true; }
+  if (sbActive) { closeStoryboardShot(); return true; }
+  return false;
+}
+
+/* ---------- the open shot's text ---------- */
+
+const sbEditorEl = $('#sbEditor');
+const sbTitleEl = $('#sbTitleEdit');
+const sbField = name => sbEditorEl.querySelector(`[data-f="${name}"]`);
+
+function focusStoryboardField(name) {
+  positionStoryboardEditor(true);
+  if (!sbEditorEl.classList.contains('show')) return;
+  const input = sbField(name);
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.scrollTop = input.scrollHeight;
+}
+
+/* The room open text has, in client pixels: the board pane under the selection
+   bar. `x`, `y` is the board's own corner. */
+function storyboardPane() {
+  const r = boardRect();
+  return {
+    x: r.left, y: r.top, left: r.left + 8, right: paneLimit() - 8,
+    top: Math.max(r.top, $('#selbar').getBoundingClientRect().bottom) + 8, bottom: Math.min(r.bottom, innerHeight) - 8,
+  };
+}
+
+/* A rect in storyboard units, in client pixels. */
+function storyboardClientRect(g, r, pane) {
+  const k = g.storyboard.scale;
+  const [x, y] = toScreen(g.x + r.x * k, g.y + r.y * k);
+  const left = pane.x + x, top = pane.y + y;
+  return { left, top, right: left + r.w * k * state.view.s, bottom: top + r.h * k * state.view.s };
+}
+
+/* These run every frame while text is open, so nothing is written twice. */
+function setStoryboardStyle(el, prop, value) {
+  if (el.style[prop] !== value) el.style[prop] = value;
+}
+
+/* Beside the picture, on the first side where the card can be whole without
+   covering it. */
+function placeStoryboardCard(g, shot, pane, w, h, held, focused) {
+  const pic = storyboardClientRect(g, shot.pic, pane);
+  const spots = {
+    under: [pic.left, pic.bottom + 8],
+    right: [pic.right + 8, pic.top],
+    left: [pic.left - 8 - w, pic.top],
+    above: [pic.left, pic.top - 8 - h],
+  };
+  let order = ['under', 'right', 'left', 'above'];
+  if (shot.cells) {
+    // A list row has its text on the right, from the Action column on.
+    const action = storyboardClientRect(g, { ...shot.cells.action, y: shot.y }, pane);
+    spots.right = [action.left, action.top];
+    order = ['right', 'under', 'left', 'above'];
+  }
+  const put = (side, inset = 0) => [
+    Math.max(pane.left + inset, Math.min(spots[side][0], pane.right - inset - w)),
+    Math.max(pane.top + inset, Math.min(spots[side][1], pane.bottom - inset - h)),
+  ];
+  const clear = (side, inset) => {
+    const [x, y] = put(side, inset);
+    return x >= pic.right || x + w <= pic.left || y >= pic.bottom || y + h <= pic.top;
+  };
+  const key = [pic.left, pic.top, pic.right, pic.bottom, pane.left, pane.top, pane.right, pane.bottom].join();
+  // While typing only the card itself grows, and that alone never moves it to
+  // another side. Otherwise a new side needs room to spare, so a pan along the
+  // edge does not flip the card back and forth.
+  const side = held && focused && held.key === key ? held.side
+    : order.find(s => clear(s, held && s !== held.side ? 24 : 0)) || order.find(s => clear(s, 0)) || order[0];
+  sbCardSpot = { shotId: shot.id, side, key };
+  return put(side);
+}
+
+function positionStoryboardEditor(focusing = false) {
+  if (sbTitleGid && !isStoryboard(byId(sbTitleGid))) finishStoryboardTitle();
+  const g = activeStoryboard();
+  const shot = isStoryboard(g) && !g.locked ? storyboardLayoutOf(g).shots.find(s => s.id === sbActive.shotId) : null;
+  const dragging = mode?.type === 'sbShot' && mode.pushed;
+  let show = !!shot && !dragging && !sbReframeId && !onLanding;
+  const pane = show || sbTitleGid ? storyboardPane() : null;
+  if (sbTitleGid) {
+    const board = byId(sbTitleGid);
+    const t = storyboardClientRect(board, storyboardLayoutOf(board).title, pane);
+    const w = Math.min(SB_TITLE_W, pane.right - pane.left);
+    const x = Math.max(pane.left, Math.min(t.left - 8, pane.right - w));
+    const y = Math.max(pane.top, Math.min((t.top + t.bottom) / 2 - 15, pane.bottom - 30));
+    setStoryboardStyle(sbTitleEl, 'width', `${w}px`);
+    setStoryboardStyle(sbTitleEl, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
+  }
+  const focused = focusing || sbEditorEl.contains(document.activeElement);
+  if (show && !focused) {
+    // Text being typed stays on screen; otherwise the card leaves with its shot.
+    const r = storyboardClientRect(g, shot, pane);
+    show = r.right > pane.x && r.left < pane.right + 8 && r.bottom > pane.y && r.top < pane.bottom + 8;
+  }
+  const held = sbEditorEl.classList.contains('show') && sbCardSpot?.shotId === shot?.id ? sbCardSpot : null;
+  // The board leaves the open shot's words out while the card shows them.
+  if (sbEditorEl.classList.contains('show') !== show) { sbEditorEl.classList.toggle('show', show); invalidate(); }
+  if (!show) return;
+  const w = Math.min(SB_CARD_W, pane.right - pane.left);
+  setStoryboardStyle(sbEditorEl, 'width', `${w}px`);
+  const [x, y] = placeStoryboardCard(g, shot, pane, w, sbEditorEl.offsetHeight, held, focused);
+  setStoryboardStyle(sbEditorEl, 'transform', `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
+}
+
+/* Puts the shot's text into the fields, leaving the one being typed in alone. */
+function fillStoryboardEditor(g) {
+  const at = g.storyboard.shots.findIndex(s => s.id === sbActive.shotId);
+  const shot = g.storyboard.shots[at];
+  sbEditorEl.querySelector('.sbe-n').textContent = String(at + 1);
+  sbEditorEl.setAttribute('aria-label', `Shot ${at + 1}`);
+  const same = sbEditorEl.dataset.shot === shot.id;
+  sbEditorEl.dataset.shot = shot.id;
+  for (const f of SB_FIELDS) {
+    const input = sbField(f);
+    if (input.value !== shot[f] && !(same && document.activeElement === input)) input.value = shot[f];
+  }
+}
+
+function typeStoryboardField(input) {
+  const g = activeStoryboard();
+  const shot = isStoryboard(g) ? g.storyboard.shots.find(s => s.id === sbActive.shotId) : null;
+  if (!shot || g.locked) return;
+  const f = input.dataset.f;
+  const value = f === 'sec' ? cleanSeconds(input.value) : input.value;
+  if (value !== input.value) input.value = value;
+  if (shot[f] === value) return;
+  // One undo step per visit to a field; inside it Ctrl+Z is the field's own.
+  if (!sbTypingUndo) { pushUndo(); sbTypingUndo = true; }
+  shot[f] = value;
+  layoutStoryboard(g);
+  if (f === 'sec') syncStoryboardCount(g);
+  scheduleSave(); invalidate();
+}
+
+function editStoryboardTitle(g) {
+  sbTitleGid = g.id;
+  sbTitleEl.value = g.name || '';
+  sbTitleEl.style.background = storyboardColorsOf(g).frame;
+  sbTitleEl.classList.add('show');
+  positionStoryboardEditor();
+  sbTitleEl.focus({ preventScroll: true });
+  sbTitleEl.select();
+}
+
+function finishStoryboardTitle(keep = true) {
+  if (!sbTitleGid) return;
+  const g = byId(sbTitleGid);
+  sbTitleGid = null;
+  sbTitleEl.classList.remove('show');
+  const name = sanitizeGroupName(sbTitleEl.value);
+  if (keep && isStoryboard(g) && name !== g.name) editStoryboard(g, () => { g.name = name; });
+}
+
+/* ---------- on-screen chrome ---------- */
+
+function strokeStoryboardRect(g, r, color, width) {
+  const k = g.storyboard.scale;
+  const [x1, y1] = toScreen(g.x + r.x * k, g.y + r.y * k);
+  const [x2, y2] = toScreen(g.x + (r.x + r.w) * k, g.y + (r.y + r.h) * k);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.strokeRect(x1 - width / 2, y1 - width / 2, x2 - x1 + width, y2 - y1 + width);
+}
+
+function drawStoryboardDrop(g, drop) {
+  if (drop.fill != null) {
+    strokeStoryboardRect(g, storyboardLayoutOf(g).shots[drop.fill], ACC, 2);
+    return;
+  }
+  const k = g.storyboard.scale;
+  const [x1, y1] = toScreen(g.x + drop.bar.x * k, g.y + drop.bar.y * k);
+  const [x2, y2] = toScreen(g.x + (drop.bar.x + drop.bar.w) * k, g.y + (drop.bar.y + drop.bar.h) * k);
+  const w = Math.max(3, x2 - x1), h = Math.max(3, y2 - y1);
+  ctx.fillStyle = ACC;
+  ctx.fillRect((x1 + x2 - w) / 2, (y1 + y2 - h) / 2, w, h);
+}
+
+/* Screen space, over the items: the open shot's ring, what a drag would do,
+   and the order numbers while the template menu is open. */
+function drawStoryboardUi() {
+  ctx.save();
+  const g = activeStoryboard();
+  const open = isStoryboard(g) ? storyboardLayoutOf(g).shots.find(s => s.id === sbActive.shotId) : null;
+  const dragging = mode?.type === 'sbShot' && mode.pushed;
+  if (open && !dragging) strokeStoryboardRect(g, open, ACC, 2);
+  if (dragging) {
+    if (mode.target) drawStoryboardDrop(mode.target.g, mode.target.drop);
+    const from = byId(mode.gid);
+    const picture = from && storyboardPicture(from, mode.shotId);
+    const s = from && storyboardLayoutOf(from).shots.find(x => x.id === mode.shotId);
+    if (s) {
+      const k = from.storyboard.scale * state.view.s;
+      const fit = Math.min(1, 220 / Math.max(s.pic.w * k, s.pic.h * k));
+      const w = s.pic.w * k * fit, h = s.pic.h * k * fit;
+      ctx.globalAlpha = 0.92;
+      ctx.shadowColor = 'rgba(0,0,0,.5)';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = storyboardColorsOf(from).slot;
+      ctx.fillRect(mode.x - w / 2, mode.y - h / 2, w, h);
+      ctx.shadowColor = 'transparent';
+      if (picture) {
+        ctx.save();
+        ctx.translate(mode.x - w / 2, mode.y - h / 2);
+        ctx.scale(w / picture.w, h / picture.h);
+        ctx.translate(-picture.x, -picture.y);
+        drawBoardItem(ctx, picture);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = ACC;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mode.x - w / 2, mode.y - h / 2, w, h);
+    }
+  } else if (mode?.type === 'move' && mode.pushed && isStoryboard(byId(dropTargetGroupId))) {
+    const under = storyboardUnder(mouse.x, mouse.y, { fill: true });
+    if (under?.g.id === dropTargetGroupId) drawStoryboardDrop(under.g, under.drop);
+    else strokeStoryboardRect(byId(dropTargetGroupId), { x: 0, y: 0, w: SB_W, h: storyboardLayoutOf(byId(dropTargetGroupId)).h }, ACC, 2);
+  }
+  if ($('#sbPop')?.classList.contains('open')) {
+    ctx.font = `600 14px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    storyboardSourceImages().forEach((it, i) => {
+      const [x, y] = toScreen(...itemCorners(it)[0]);
+      const label = String(i + 1);
+      const r = Math.max(13, ctx.measureText(label).width / 2 + 7);
+      ctx.beginPath();
+      ctx.roundRect(x + 8, y + 8, r * 2, 26, 13);
+      ctx.fillStyle = ACC;
+      ctx.fill();
+      ctx.strokeStyle = '#09121f';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#09121f';
+      ctx.fillText(label, x + 8 + r, y + 21.5);
+    });
+  }
+  ctx.restore();
+}
+
+/* ---------- picture shape ---------- */
+
+/* The named shapes and a field for any other, for both popovers. `pick` gets
+   a label that parseRatio made. Returns what sets the choices to a storyboard's
+   current shape (or to none). */
+function buildShapeChoices(host, title, pick) {
+  const add = (tag, cls, parent) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    parent.append(el);
+    return el;
+  };
+  const box = add('div', 'sb-shapes', host);
+  add('div', 'sb-shapes-title', box).textContent = title;
+  const row = add('div', 'sb-shapes-row', box);
+  const buttons = SB_RATIOS.map(label => {
+    const b = add('button', '', row);
+    b.type = 'button';
+    b.dataset.ratio = label;
+    const outline = add('i', '', add('span', 'sb-shape-box', b));
+    const { value } = parseRatio(label);
+    const w = Math.min(30, 22 * value);
+    outline.style.width = `${w}px`;
+    outline.style.height = `${w / value}px`;
+    add('span', '', b).textContent = label;
+    b.addEventListener('click', () => pick(label));
+    return b;
+  });
+  const form = add('form', '', box);
+  const custom = add('label', '', form);
+  custom.textContent = 'Custom';
+  const input = add('input', '', form);
+  input.id = custom.htmlFor = `${host.id}Custom`;
+  input.type = 'text';
+  input.maxLength = 24;
+  input.placeholder = '21:9 or 1920x800';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  add('button', '', form).textContent = 'Set';
+  const error = add('div', 'sb-shapes-error', box);
+  error.setAttribute('role', 'alert');
+  input.addEventListener('input', () => { error.textContent = ''; });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const ratio = parseRatio(input.value);
+    if (ratio) { pick(ratio.label); return; }
+    error.textContent = 'Type a shape between 1:4 and 4:1, like 21:9.';
+    input.focus();
+  });
+  return current => {
+    for (const b of buttons) {
+      b.classList.toggle('on', b.dataset.ratio === current);
+      if (current) b.setAttribute('aria-pressed', String(b.dataset.ratio === current));
+    }
+    const typed = current && !SB_RATIOS.includes(current);
+    input.classList.toggle('on', !!typed);
+    input.value = typed ? current : '';
+    error.textContent = '';
+  };
+}
+
+/* The board's own keys (arrows, Enter, F) must not act while one of the
+   popover's buttons has the focus. */
+function shapePopKeys(pop, close, opener) {
+  pop.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); opener.focus({ preventScroll: true }); }
+    else if (e.ctrlKey || e.metaKey) return;
+    e.stopPropagation();
+  });
+}
+
+function setStoryboardShape(g, ratio) {
+  closeStoryboardShapePop();
+  if (storyboardShape(g.storyboard).ratio !== ratio) editStoryboard(g, sb => setStoryboardRatio(sb, ratio));
+}
+
+let syncShapeChoices = null;   // marks the current shape in #sbShapePop
+let clearMakeChoices = null;   // the same for #sbPop, which has no current one
+
+function closeStoryboardShapePop() {
+  const pop = $('#sbShapePop');
+  if (!pop.classList.contains('open')) return;
+  pop.classList.remove('open');
+  pop.setAttribute('aria-hidden', 'true');
+  $('#sSbShape').classList.remove('open');
+  $('#sSbShape').setAttribute('aria-expanded', 'false');
+}
+
+/* `focus`: 'custom' for the field, 'current' for the shape in use, when opened by key. */
+function openStoryboardShapePop(focus = null) {
+  const g = singleSelectedGroup();
+  if (!isStoryboard(g) || g.locked) return;
+  const pop = $('#sbShapePop');
+  const btn = $('#sSbShape');
+  closeMenu();
+  syncShapeChoices(storyboardShape(g.storyboard).ratio);
+  pop.classList.add('open');
+  pop.setAttribute('aria-hidden', 'false');
+  btn.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
+  placePopNear(pop, btn);
+  if (!focus) return;
+  const input = pop.querySelector('input');
+  if (focus === 'custom') { input.focus({ preventScroll: true }); input.select(); }
+  else (pop.querySelector('button.on') || input).focus({ preventScroll: true });
+}
+
+function shapeMenuItems(g) {
+  const { ratio } = storyboardShape(g.storyboard);
+  const named = SB_RATIOS.includes(ratio);
+  return [
+    ...SB_RATIOS.map(r => ({ l: r, k: r === ratio ? '\u2713' : '', on: r === ratio, f: () => setStoryboardShape(g, r) })),
+    { sep: true },
+    { l: 'Custom\u2026', k: named ? '' : ratio, on: !named, f: () => openStoryboardShapePop('custom') },
+  ];
+}
+
+function closeStoryboardPop() {
+  const pop = $('#sbPop');
+  if (!pop?.classList.contains('open')) return;
+  pop.classList.remove('open');
+  pop.setAttribute('aria-hidden', 'true');
+  $('#sStoryboard')?.classList.remove('open');
+  $('#sStoryboard')?.setAttribute('aria-expanded', 'false');
+  invalidate();
+}
+
+function toggleStoryboardPop(e) {
+  const pop = $('#sbPop');
+  const btn = $('#sStoryboard');
+  if (pop.classList.contains('open')) { closeStoryboardPop(); return; }
+  closeMenu();
+  clearMakeChoices(null);
+  pop.classList.add('open');
+  pop.setAttribute('aria-hidden', 'false');
+  btn.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
+  placePopNear(pop, btn);
+  if (e?.detail === 0) pop.querySelector('button').focus({ preventScroll: true });   // opened by key
+  invalidate();
+}
+
+function syncStoryboardCount(g) {
+  const at = sbActive ? g.storyboard.shots.findIndex(s => s.id === sbActive.shotId) : -1;
+  const n = g.storyboard.shots.length;
+  $('#selcount').textContent = at >= 0 ? `Shot ${at + 1}` : `${n} shot${n === 1 ? '' : 's'}`;
+}
+
+/* Called by updateSelBar, so the open shot always follows the selection. */
+function syncStoryboardUi(bar, g) {
+  const canMake = !g && selectionCanStoryboard();
+  bar.classList.toggle('can-sb', canMake);
+  bar.classList.toggle('sb-sel', !!g);
+  if (!canMake) closeStoryboardPop();
+  if (sbActive && (sbActive.gid !== g?.id || !g.storyboard.shots.some(s => s.id === sbActive.shotId))) sbActive = null;
+  if (sbTitleGid && sbTitleGid !== g?.id) finishStoryboardTitle();
+  const picture = sbActive ? storyboardPicture(g, sbActive.shotId) : null;
+  if (sbReframeId && picture?.id !== sbReframeId) sbReframeId = null;
+  $('#sDel').dataset.tip = g ? (sbActive ? 'Remove shot  (Del)' : 'Delete storyboard  (Del)') : 'Delete  (Del)';
+  $('#sDup').dataset.tip = sbActive ? 'Duplicate shot  (Ctrl+D)' : 'Duplicate  (Ctrl+D)';
+  if (!g || g.locked) closeStoryboardShapePop();
+  if (!g) { sbEditorEl.classList.remove('show'); return; }
+  syncStoryboardCount(g);
+  const { ratio } = storyboardShape(g.storyboard);
+  const shapeBtn = $('#sSbShape');
+  if (shapeBtn.firstElementChild.textContent !== ratio) closeStoryboardShapePop();   // undone while open
+  shapeBtn.firstElementChild.textContent = ratio;
+  shapeBtn.setAttribute('aria-label', `Picture shape: ${ratio}`);
+  shapeBtn.disabled = !!g.locked;
+  const at = sbActive ? g.storyboard.shots.findIndex(s => s.id === sbActive.shotId) : -1;
+  for (const b of bar.querySelectorAll('[data-sb-tpl]')) {
+    const on = b.dataset.sbTpl === g.storyboard.tpl;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.disabled = !!g.locked;
+  }
+  $('#sSbAdd').disabled = !!g.locked;
+  $('#sSbEarlier').disabled = g.locked || at < 1;
+  $('#sSbLater').disabled = g.locked || at < 0 || at >= g.storyboard.shots.length - 1;
+  $('#sSbPicture').disabled = !picture;
+  if (sbActive) fillStoryboardEditor(g);
+  positionStoryboardEditor();
+}
+
+function storyboardMenuEntries(g, x, y) {
+  if (!sbActive || g.locked) return [];
+  const { shotId } = sbActive;
+  const picture = storyboardPicture(g, shotId);
+  const n = g.storyboard.shots.findIndex(s => s.id === shotId) + 1;
+  const entries = [{ cat: `Shot ${n}` }, { l: picture ? 'Replace picture…' : 'Choose picture…', f: () => pickPictureForShot(g, shotId) }];
+  if (picture) {
+    entries.push(
+      { l: 'Move picture in frame', f: () => startReframe(picture) },
+      { l: 'Picture tools', f: () => selectStoryboardPicture() },
+      { l: 'Take picture out', f: () => takePictureOut(g, shotId, g.x + g.w + picture.w * 0.6, picture.y + picture.h / 2) },
+    );
+  }
+  entries.push({ l: 'Add a shot after this', f: () => addStoryboardShot(g, shotId) }, { sep: true });
+  return entries;
+}
+
+/* Selects the open shot's picture itself, for the tools that work on one image. */
+function selectStoryboardPicture() {
+  const g = activeStoryboard();
+  const picture = g && storyboardPicture(g, sbActive.shotId);
+  if (!picture) return;
+  state.sel = new Set([picture.id]);
+  resetSelectionOrder([picture.id]);
+  state.anchorId = picture.id;
+  updateSelBar(); invalidate();
+}
+
+function setupStoryboards() {
+  $('#sStoryboard').addEventListener('click', toggleStoryboardPop);
+  for (const b of document.querySelectorAll('#sbPop [data-sb-make]')) {
+    b.addEventListener('click', () => makeStoryboard(b.dataset.sbMake));
+  }
+  // A tall shape moves it to Vertical.
+  clearMakeChoices = buildShapeChoices($('#sbPop'), 'Or pick a shape', ratio => makeStoryboard('wide', ratio));
+  shapePopKeys($('#sbPop'), closeStoryboardPop, $('#sStoryboard'));
+  $('#addStoryboardBtn').addEventListener('click', () => { closeAddFeatures(); addEmptyStoryboard(); });
+  const withBoard = fn => () => { const g = singleSelectedGroup(); if (isStoryboard(g)) fn(g); };
+  for (const b of document.querySelectorAll('#selbar [data-sb-tpl]')) {
+    b.addEventListener('click', withBoard(g => {
+      if (g.storyboard.tpl !== b.dataset.sbTpl) editStoryboard(g, sb => setStoryboardTemplate(sb, b.dataset.sbTpl));
+    }));
+  }
+  const shapeBtn = $('#sSbShape');
+  syncShapeChoices = buildShapeChoices($('#sbShapePop'), 'Picture shape', ratio => {
+    const g = singleSelectedGroup();
+    if (isStoryboard(g)) setStoryboardShape(g, ratio);
+  });
+  shapePopKeys($('#sbShapePop'), closeStoryboardShapePop, shapeBtn);
+  shapeBtn.addEventListener('click', () => {
+    if ($('#sbShapePop').classList.contains('open')) closeStoryboardShapePop(); else openStoryboardShapePop();
+  });
+  // With a shot open, the board takes Enter and Space for itself.
+  shapeBtn.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    e.stopPropagation();
+    openStoryboardShapePop('current');
+  });
+  $('#sSbAdd').addEventListener('click', withBoard(g => addStoryboardShot(g, sbActive?.shotId)));
+  $('#sSbEarlier').addEventListener('click', () => moveActiveShot(-1));
+  $('#sSbLater').addEventListener('click', () => moveActiveShot(1));
+  $('#sSbPicture').addEventListener('click', selectStoryboardPicture);
+  $('#sSbCopy').addEventListener('click', withBoard(g => void copyShotList(g)));
+  $('#sSbPdf').addEventListener('click', withBoard(g => void exportStoryboardPdf(g)));
+
+  sbEditorEl.addEventListener('focusin', () => { sbTypingUndo = false; });
+  // The space between and under the fields belongs to the nearest one.
+  sbEditorEl.addEventListener('pointerdown', e => {
+    if (e.target.closest('textarea, input')) return;
+    e.preventDefault();
+    const away = el => {
+      const r = el.getBoundingClientRect();
+      return Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+    };
+    const nearest = [...sbEditorEl.querySelectorAll('[data-f]')].sort((a, b) => away(a) - away(b))[0];
+    focusStoryboardField(nearest.dataset.f);
+  });
+  // The wheel zooms the board, except over a long text that can still scroll.
+  sbEditorEl.addEventListener('wheel', e => {
+    const el = e.target.closest('textarea');
+    if (!el || e.ctrlKey) return;
+    if (e.deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) e.stopPropagation();
+  }, { passive: true });
+  sbEditorEl.addEventListener('input', e => typeStoryboardField(e.target));
+  sbEditorEl.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    const g = activeStoryboard();
+    if (!g) return;
+    const order = SB_FIELDS;
+    const at = order.indexOf(e.target.dataset.f);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.target.blur(); }
+    else if (e.key === 'Tab') {
+      // Tab runs through every shot's fields, so a whole board can be typed in one go.
+      const next = order[at + (e.shiftKey ? -1 : 1)];
+      if (next) { e.preventDefault(); focusStoryboardField(next); }
+      else if (stepStoryboardShot(e.shiftKey ? -1 : 1, order[e.shiftKey ? order.length - 1 : 0])) e.preventDefault();
+    } else if (e.key === 'Enter' && (e.target.dataset.f === 'camera' || e.target.dataset.f === 'sec')) {
+      e.preventDefault();
+      if (order[at + 1]) focusStoryboardField(order[at + 1]); else e.target.blur();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      void manualSaveBoardFile(() => saveBoardFile({ saveAs: e.shiftKey }));
+    }
+  });
+  sbTitleEl.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finishStoryboardTitle(e.key === 'Enter'); }
+  });
+  sbTitleEl.addEventListener('blur', () => finishStoryboardTitle());
+}
+
 
 const toScreen = (x, y) => [x * state.view.s + state.view.tx, y * state.view.s + state.view.ty];
 const toBoard  = (x, y) => [(x - state.view.tx) / state.view.s, (y - state.view.ty) / state.view.s];
@@ -6281,6 +7607,7 @@ function normalizeItem(it) {
       color: normalizeGroupColor(it.color || GROUP_DEFAULT_COLOR),
       locked: !!it.locked,
       name: sanitizeGroupName(it.name),
+      ...(it.storyboard ? { storyboard: normalizeStoryboard(it.storyboard) } : {}),
     };
   }
   if (it.kind === 'note') {
@@ -8060,7 +9387,8 @@ async function restoreSessionImages(imgIds, imageNames, savedImageMeta = []) {
 }
 
 function syncGroupFrameInItems(group, items) {
-  if (!group || !isGroupItem(group)) return;
+  // A storyboard was saved laid out; it is laid out again once its images are known.
+  if (!group || !isGroupItem(group) || isStoryboard(group)) return;
   const kids = items.filter(i => i.groupId === group.id);
   const pad = groupPadding(group);
   if (!kids.length) {
@@ -8189,6 +9517,7 @@ async function restoreSession() {
 
     state.items = nextItems;
     invalidateWorkspaceBBox();
+    layoutStoryboards();
     state.boardGray = !!meta.boardGray;
     state.gridAppearance = normalizeGridAppearance(meta.gridAppearance) || 'dots';
     state.tagColors = normalizeTagColors(meta.tagColors);
@@ -8767,6 +10096,7 @@ async function addImages(blobs, atBoardPos, { sourceUrl = '', fields = null } = 
   if (added.length) {
     invalidateWorkspaceBBox();
     state.sel = new Set(added.map(a => a.id));
+    if (!fields) placeInStoryboard(added, atBoardPos);
     updateSelBar(); scheduleSave(); invalidate(); updateEmpty();
   }
   return added;
@@ -11135,7 +12465,7 @@ function copyMenuLabel(selItems) {
   if (selItems.length && selItems.every(isNoteItem)) {
     return selItems.length > 1 ? `Copy ${selItems.length} notes` : 'Copy';
   }
-  if (selItems.length === 1 && isGroupItem(selItems[0])) return 'Copy group';
+  if (selItems.length === 1 && isGroupItem(selItems[0])) return isStoryboard(selItems[0]) ? 'Copy storyboard' : 'Copy group';
   return selItems.length > 1 ? `Copy ${selItems.length} items` : 'Copy image';
 }
 
@@ -12043,7 +13373,7 @@ function deleteItemsByIds(idIterable) {
   for (const gid of affectedGroups) {
     const g = byId(gid);
     if (!g) continue;
-    if (!childrenOfGroup(gid).length) {
+    if (!childrenOfGroup(gid).length && !isStoryboard(g)) {
       state.items = state.items.filter(i => i.id !== gid);
       removedGroups.add(gid);
     } else syncGroupFrame(g);
@@ -12063,6 +13393,8 @@ function deleteItemsByIds(idIterable) {
 
 function deleteSelection() {
   if (!state.sel.size) return;
+  // With a shot open, Delete means that shot, not the whole storyboard.
+  if (removeActiveShot()) return;
   const toDelete = expandSelectionDeleteIds(
     [...state.sel],
     gid => {
@@ -12082,6 +13414,7 @@ async function cutSelection() {
 }
 
 function duplicateSelection() {
+  if (duplicateActiveShot()) return;
   const items = selectedItems();
   if (!items.length) return;
 
@@ -12119,6 +13452,8 @@ function duplicateSelection() {
   remapLinkClones(clones, new Map(items.map((it, i) => [it.id, clones[i].id])));
   state.items.push(...clones);
   invalidateWorkspaceBBox();
+  // A copy of a storyboard's picture becomes the next shot.
+  for (const g of new Set(clones.map(storyboardOf))) if (g) syncGroupFrame(g);
   state.sel = new Set(clones.map(c => c.id));
   finishNoteEdit();
   exitCropMode();
@@ -14489,7 +15824,7 @@ function editNote(it) {
 function selectAll() {
   const ids = new Set();
   for (const it of state.items) {
-    if (isGroupItem(it)) continue;
+    if ((isGroupItem(it) && !isStoryboard(it)) || storyboardOf(it)) continue;
     ids.add(effectiveHitItem(it).id);
   }
   state.sel = ids;
@@ -14819,7 +16154,7 @@ function nudge(dx, dy, recordUndo = true) {
 }
 
 function rotateSelection(deg) {
-  const items = selectedItems();
+  const items = selectedItems().filter(it => !isStoryboard(it) && !storyboardOf(it));
   if (!items.length) return;
   pushUndo();
   if (items.length > 1) {
@@ -14892,6 +16227,7 @@ function toggleBoardGray() {
 
 function enterCropMode(it) {
   if (!it || !isImageItem(it)) { toast('Select one image to crop'); return; }
+  if (storyboardOf(it)) { startReframe(it); return; }
   cancelFill();
   state.sel = new Set([it.id]);
   cropItemId = it.id;
@@ -14950,6 +16286,7 @@ function arrangeAll() {
   if (!packable.length) return;
   pushUndo();
   packItems(packable);
+  keepStoryboardsClearOf(bboxOf(packable));
   for (const g of groupItems()) syncGroupFrame(g);
   invalidateWorkspaceBBox();
   scheduleSave();
@@ -15073,6 +16410,7 @@ async function transitionToLanding() {
   closeDocReader();
   closeCompare();
   closePaletteGuide();
+  closeStoryboardShot();
   onLanding = true;
   publishBoardSession(false);
   setToolbarRevealed(false);
@@ -15099,7 +16437,7 @@ function fitTo(items, opts = {}) {
   invalidate();
   return Promise.resolve();
 }
-const fitAll = (opts) => fitTo(state.items.filter(i => !isGroupItem(i)), opts);
+const fitAll = (opts) => fitTo(fittableItems(), opts);
 
 function zoomAt(cx, cy, ns) {
   ns = Math.min(ZOOM_MAX, Math.max(effectiveZoomMin(), ns));
@@ -15534,10 +16872,10 @@ async function prefetchBoardExportBytes() {
  * viewer who saves the image gets what the board shows.
  * refs maps item id -> { key, crop:[l,t,r,b] } relative to the embedded image.
  */
-function planViewerImages(maxEdge) {
+function planViewerImages(maxEdge, items = state.items) {
   const entries = new Map();
   const refs = new Map();
-  for (const it of state.items) {
+  for (const it of items) {
     if (!isImageItem(it)) continue;
     const im = images.get(it.imgId);
     if (!im || !(im.w > 0) || !(im.h > 0)) continue;
@@ -15593,10 +16931,13 @@ function buildBoardViewerPayload(plan, opts, embedded) {
       images: embedded || plan.list.map(e => ({ mime: e.mime, w: e.outW, h: e.outH, name: e.im.name || 'image' })),
       noteMetrics: viewerNoteMetrics,
       groupBox: g => {
+        if (isStoryboard(g)) return boundsOf(g);
         const kids = childrenOfGroup(g.id);
         return kids.length ? bboxOf(kids) : null;
       },
       groupKids: g => childrenOfGroup(g.id).map(k => k.id),
+      storyboard: g => (isStoryboard(g)
+        ? storyboardViewerParts(storyboardLayoutOf(g), storyboardColorsOf(g), g.storyboard.scale, storyboardHasPicture(g)) : null),
       boundsOf,
       arrowGeometry, arrowBounds, smoothPolyline, inkStrokeOutline, highlighterWidth, annotationHaloColor,
       parseNoteLine, parseNoteLinkSegments,
@@ -15680,13 +17021,15 @@ async function encodeViewerEntry(entry) {
   return { bytes: new Uint8Array(await out.blob.arrayBuffer()), mime: out.mime, w: out.w, h: out.h };
 }
 
-async function runViewerOrPdfExport(kind) {
+/* `sheet` prints one storyboard on A4 pages instead of the board:
+   { name, items, payload(plan, embedded) }. */
+async function runViewerOrPdfExport(kind, sheet = null) {
   const api = window.RefBoardAPI;
   if (!api?.beginBoardExport) { toast('Viewer and PDF export work in the desktop app'); return; }
   if (boardExportRunning) { toast('An export is already running'); return; }
   if (!state.items.length) { toast('Board is empty'); return; }
-  const opts = readBoardExportOptions(kind);
-  const name = boardExportName();
+  const opts = sheet ? { maxEdge: SHEET_IMAGE_EDGE } : readBoardExportOptions(kind);
+  const name = sheet ? sheet.name : boardExportName();
   let filePath = null;
   if (boardExportSaveTargetForTest) {
     filePath = await boardExportSaveTargetForTest(kind, name);
@@ -15705,7 +17048,7 @@ async function runViewerOrPdfExport(kind) {
   const t0 = performance.now();
   try {
     await prefetchBoardExportBytes();
-    const plan = planViewerImages(opts.maxEdge);
+    const plan = planViewerImages(opts.maxEdge, sheet ? sheet.items : state.items);
     const total = plan.list.length;
     boardExportProgress(run, `Exporting… 0 / ${total} images`);
     // Up to three images encode at once (in workers); they reach main in order.
@@ -15740,7 +17083,7 @@ async function runViewerOrPdfExport(kind) {
     await flush();
     if (run.aborted) return;
     if (sent !== total) throw new Error('not every image was written');
-    const payload = buildBoardViewerPayload(plan, opts, embedded);
+    const payload = sheet ? sheet.payload(plan, embedded) : buildBoardViewerPayload(plan, opts, embedded);
     if (kind === 'pdf') {
       payload.print = { bg: opts.bg };
       boardExportProgress(run, 'Exporting… making the PDF');
@@ -15748,7 +17091,7 @@ async function runViewerOrPdfExport(kind) {
     const result = await api.finishBoardExport(run.token, payload);
     if (run.aborted) return;
     const ms = Math.round(performance.now() - t0);
-    lastBoardExportForTest = { ...result, kind, ms, images: total, estimate: estimateBoardExport(kind) };
+    lastBoardExportForTest = { ...result, kind, ms, images: total, ...(sheet ? {} : { estimate: estimateBoardExport(kind) }) };
     const file = String(result.filePath || '').split(/[\\/]/).pop();
     toast(`Exported ${file}`, { duration: 4000 });
   } catch (err) {
@@ -18241,6 +19584,7 @@ async function applyBoardPayload(j, meta = {}, imageLoader = null, imageBatchLoa
 
     state.items = nextItems;
     invalidateWorkspaceBBox();
+    layoutStoryboards();
     state.boardGray = !!j.boardGray;
     state.tagColors = normalizeTagColors(j.tagColors);
     const ga = normalizeGridAppearance(j.gridAppearance);
@@ -18394,6 +19738,7 @@ function resize() {
   layoutDocPanel();
   const dpr = devicePixelRatio || 1;
   const { w, h } = boardCanvasSize();
+  $('#selbar').classList.toggle('compact', w <= 800);
   const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
   const nextW = w + 'px', nextH = h + 'px';
   const sizeChanged = canvas.width !== cw || canvas.height !== ch;
@@ -19052,6 +20397,9 @@ function discardInvalidImageSurface(it, im, surface, err) {
 }
 
 function drawBoardItem(g, it, opts = {}) {
+  // Exports, copies and previews draw through here; a plain group's frame is
+  // board chrome and stays out of them, a storyboard's text does not.
+  if (isStoryboard(it)) { drawStoryboard(g, it); return; }
   if (isGroupItem(it)) return;
   // Toolbar-only selection keeps the note canvas-rendered (only the format
   // bar overlays it) — only a truly live text editor replaces the canvas draw.
@@ -19460,6 +20808,7 @@ function draw() {
   for (const it of drawVisibleItems) {
     if (isGroupItem(it)) {
       ctx.globalAlpha = dimmed(it);
+      if (isStoryboard(it)) { drawStoryboard(ctx, it, { hints: true }); continue; }
       drawGroupFrame(it, { pulse: it.id === dropTargetGroupId });
       drawGroupLabel(it);
     }
@@ -19508,12 +20857,15 @@ function draw() {
   } else if (selectedCount === 1) {
     const it = drawSelectedItems[0];
     if (drawVisibleItemIds.has(it.id)) {
-      if (isGroupItem(it)) drawResizeUi(it);
+      if (storyboardOf(it)) drawSelectionOutline(it);
+      else if (isStoryboard(it) && sbActive?.gid === it.id) { /* the open shot carries the ring */ }
+      else if (isGroupItem(it)) drawResizeUi(it);
       else if (cropItemId === it.id) drawCropUi(it);
       else if (isArrowItem(it)) drawArrowSelectionUi(it);
       else drawResizeUi(it);
     }
   }
+  drawStoryboardUi();
   drawLinkHints();
   if (marquee) {
     const x = Math.min(marquee.sx, marquee.ex), y = Math.min(marquee.sy, marquee.ey);
@@ -19625,6 +20977,7 @@ function tick() {
         }
       }
       if (noteEditId) positionNoteEditor();
+      if (sbActive || sbTitleGid) positionStoryboardEditor();
       if (compareSession) compareFrame();
     }
   } catch (err) {
@@ -19905,6 +21258,13 @@ function applyGroupProportionalResize(orig, r, kIn, anchorLx, anchorLy) {
     let nh = o.h * k;
     const ncx = ax + (cx - ax) * k;
     const ncy = ay + (cy - ay) * k;
+    if (isStoryboard(it)) {
+      it.x = ncx - nw / 2;
+      it.y = ncy - nh / 2;
+      it.storyboard.scale = (o.scale || 1) * k;
+      layoutStoryboard(it);
+      continue;
+    }
     if (note) it.scale = (o.scale || 1) * k;
     it.w = nw;
     it.h = nh;
@@ -19946,6 +21306,7 @@ function handleAt(sx, sy) {
   const it = items[0];
   if (!it) return null;
   if (isInLockedGroup(it)) return null;
+  if (storyboardOf(it) || sbActive?.gid === it.id) return null;
   const pts = itemCorners(it).map(p => toScreen(p[0], p[1]));
   const hit = handlesHitOnPts(sx, sy, pts);
   if (hit) return { corner: hit.corner || null, edge: hit.edge || null, it };
@@ -20079,7 +21440,7 @@ function isAxisAlignedItem(it) {
 // exact multiples of 90 degrees are square as far as this is concerned: their
 // AABB really is the visible rect.
 function snapBoxOfItem(it) {
-  if (!it || isGroupItem(it) || isAnnotationItem(it)) return null;
+  if (!it || (isGroupItem(it) && !isStoryboard(it)) || isAnnotationItem(it)) return null;
   const b = boundsOf(it);
   if (!(b.w > 0 && b.h > 0)) return null;
   const box = { x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y + b.h };
@@ -20462,6 +21823,7 @@ function snapGroupResize(orig, r, { corner, edge }, disabled) {
   // rect, padded by groupPadding() board units.
   const moving = orig.map(o => byId(o.id)).filter(Boolean);
   const exclude = new Set(orig.map(o => o.id));
+  for (const it of moving) if (isStoryboard(it)) for (const kid of childrenOfGroup(it.id)) exclude.add(kid.id);
   const mv = snapBoxOfItems(moving);
   const pick = resizeSnapSolve(mv, exclude, edge || corner);
   if (!pick) return;
@@ -20697,7 +22059,9 @@ canvas.addEventListener('pointerdown', async e => {
       // is derived from its contents (syncGroupFrame), so scaling the frame
       // without its children just slid the box off the images it holds.
       const resizeIds = expandMoveIds(new Set(selectedItems().map(s => s.id)));
-      const resizeItems = [...resizeIds].map(id => byId(id)).filter(it => it && !isGroupItem(it));
+      // A storyboard scales as one thing and lays its pictures out itself.
+      const resizeItems = [...resizeIds].map(id => byId(id))
+        .filter(it => it && (isGroupItem(it) ? isStoryboard(it) : !storyboardOf(it)));
       mode = {
         type: 'groupResize',
         corner: h.corner || null,
@@ -20714,7 +22078,7 @@ canvas.addEventListener('pointerdown', async e => {
           }
           return {
             id: it.id, x: it.x, y: it.y, w: it.w, h: it.h,
-            fontSize: it.fontSize, scale: it.scale, rot: it.rot || 0,
+            fontSize: it.fontSize, scale: isStoryboard(it) ? it.storyboard.scale : it.scale, rot: it.rot || 0,
             lineCount: isNoteItem(it) ? Math.max(1, String(it.text || '').split('\n').length) : undefined,
           };
         }),
@@ -20722,7 +22086,14 @@ canvas.addEventListener('pointerdown', async e => {
       };
     } else {
       const it = h.it;
-      if (isGroupItem(it)) {
+      if (isStoryboard(it)) {
+        mode = {
+          type: 'groupResize', corner: h.corner || null, edge: h.edge || null, groupId: it.id,
+          start: { x: it.x, y: it.y, w: it.w, h: it.h, rot: 0 },
+          orig: [{ id: it.id, x: it.x, y: it.y, w: it.w, h: it.h, scale: it.storyboard.scale, rot: 0 }],
+          sx, sy, pushed: false,
+        };
+      } else if (isGroupItem(it)) {
         const kids = childrenOfGroup(it.id);
         mode = {
           type: 'groupResize',
@@ -20748,7 +22119,13 @@ canvas.addEventListener('pointerdown', async e => {
     }
     return;
   }
-  const it = itemAt(sx, sy);
+  let it = itemAt(sx, sy);
+  const board = storyboardAtItem(it);
+  if (board) {
+    if (!e.shiftKey && storyboardPointerDown(board, it, sx, sy)) return;
+    // Its title, captions and gaps, and any Shift-click, are the storyboard itself.
+    it = board;
+  }
   if (it) {
     // Only a truly live text editor on THIS note should swallow the click —
     // a toolbar-only selected note still drags and its checkboxes/links work.
@@ -20888,6 +22265,10 @@ window.addEventListener('pointermove', e => {
       invalidate();
     }
     scheduleSave(); invalidate();
+  } else if (mode.type === 'sbShot') {
+    dragStoryboardShot(sx, sy, dx, dy);
+  } else if (mode.type === 'sbPan') {
+    panStoryboardPicture(dx, dy);
   } else if (mode.type === 'resize') {
     if (!mode.pushed) {
       if (Math.hypot(dx, dy) < 2) return;
@@ -21061,7 +22442,11 @@ window.addEventListener('pointerup', e => {
     const movingIds = new Set(mode.orig.map(o => o.id));
     if (dropTargetGroupId) {
       const g = byId(dropTargetGroupId);
-      if (g) {
+      if (isStoryboard(g)) {
+        const pictures = storyboardMovers([...movingIds].map(id => byId(id)).filter(Boolean), movingIds);
+        placePicturesOnStoryboard(g, pictures, ...toBoard(mouse.x, mouse.y));
+        updateSelBar();
+      } else if (g) {
         for (const id of movingIds) {
           const it = byId(id);
           if (it && isGroupableItem(it) && !isGroupItem(it)) assignItemToGroup(it, g);
@@ -21074,12 +22459,12 @@ window.addEventListener('pointerup', e => {
         const it = byId(id);
         if (!it || !isGroupableItem(it) || isGroupItem(it) || !it.groupId) continue;
         const g = byId(it.groupId);
-        if (g?.locked) continue;
+        if (g?.locked || isStoryboard(g)) continue;
         if (g && !itemCenterInGroup(it, g)) removeItemFromGroup(it);
       }
     }
     dropTargetGroupId = null;
-    state.items = state.items.filter(i => !isGroupItem(i) || childrenOfGroup(i.id).length > 0);
+    state.items = state.items.filter(i => !isGroupItem(i) || isStoryboard(i) || childrenOfGroup(i.id).length > 0);
     invalidateWorkspaceBBox();
     syncMovedGroupFrames(mode.orig);
     scheduleSave();
@@ -21092,6 +22477,8 @@ window.addEventListener('pointerup', e => {
       resetSelectionOrder([mode.hit]);
       updateSelBar();
       invalidate();
+    } else if (isStoryboard(hit)) {
+      clickStoryboard(hit, ...clientToCanvas(e.clientX, e.clientY));
     } else if (isNoteItem(hit)) {
       // A clean click (no drag) selects the note and shows the format bar
       // (bold/italic/underline/font/color/opacity/alignment) — no caret, no
@@ -21099,6 +22486,8 @@ window.addEventListener('pointerup', e => {
       // full text editing. Dragging still moves; shift-click still multi-selects.
       startNoteEdit(hit, e.clientX, e.clientY, { textLive: false });
     }
+  } else if (mode.type === 'sbShot' && mode.pushed) {
+    dropStoryboardShot(...clientToCanvas(e.clientX, e.clientY));
   } else if (mode.type === 'marquee') {
     marquee = null;
     invalidate();
@@ -21237,6 +22626,8 @@ function updateCursor(sx, sy) {
   {
     const it = itemAt(sx, sy);
     if (it && isAnnotationItem(it)) { canvas.style.cursor = 'default'; return; }
+    const board = storyboardAtItem(it);
+    if (board) { canvas.style.cursor = storyboardCursor(board, it, sx, sy); return; }
     // Skip only for the note that's truly caret-live — its checkboxes/links
     // are inert while typing, and a toolbar-only selected note (or any other
     // note) should still show these hints.
@@ -21315,6 +22706,8 @@ canvas.addEventListener('dblclick', e => {
   const it = itemAt(sx, sy);
   // An annotation is a mark to select and restyle, not something to zoom to.
   if (it && isAnnotationItem(it)) return;
+  const board = storyboardAtItem(it);
+  if (board) { doubleClickStoryboard(board, it, sx, sy); return; }
   if (it && isDocCard(it)) void openDocReader(it);
   else if (it && isImageItem(it)) enterCropMode(it);
   else if (it && isNoteItem(it)) startNoteEdit(it, e.clientX, e.clientY);
@@ -21353,7 +22746,7 @@ function openCtxSubMenu(anchorEl, x, y, { title, items }) {
     }
     if (m.node) { subEl.appendChild(m.node); continue; }
     const d = document.createElement('div');
-    d.className = 'mi';
+    d.className = 'mi' + (m.on ? ' on' : '');
     d.innerHTML = `<span>${m.l}</span><span class="k">${m.k || ''}</span>`;
     d.addEventListener('click', () => { closeMenu(); m.f(); });
     markMenuItemBadge(d, m);
@@ -21371,12 +22764,17 @@ function openCtxSubMenu(anchorEl, x, y, { title, items }) {
 
 window.addEventListener('contextmenu', e => {
   e.preventDefault();
-  if (e.target.closest('#toolbar, .pill, .modal, #ctxmenu, #ctxSub, #drawPanelWrap, #addPanelWrap, #drawCanvasPop, #drawColorPop, #groupColorPop, #matchSizePop')) return;
+  if (e.target.closest('#toolbar, .pill, .modal, #ctxmenu, #ctxSub, #drawPanelWrap, #addPanelWrap, #drawCanvasPop, #drawColorPop, #groupColorPop, #matchSizePop, #sbPop, #sbShapePop, #sbEditor, #sbTitleEdit')) return;
   if (lastRightDrag > 5) { lastRightDrag = 0; return; }
   lastRightDrag = 0;
   const [sx, sy] = clientToCanvas(e.clientX, e.clientY);
-  const it = itemAt(sx, sy);
-  if (it && !state.sel.has(it.id)) {
+  let it = itemAt(sx, sy);
+  const board = storyboardAtItem(it);
+  if (board && (it === board || !state.sel.has(it.id))) {
+    const hit = storyboardHitAt(board, ...toBoard(sx, sy));
+    openStoryboardShot(board, hit.id || null);
+    it = board;
+  } else if (it && !state.sel.has(it.id)) {
     state.sel = new Set([it.id]);
     resetSelectionOrder([it.id]);
     updateSelBar(); invalidate();
@@ -21398,12 +22796,14 @@ function showMenu(x, y, hitItem) {
 
   if (hitItem || sel) {
     const selItems = selectedItems();
-    const groupableSel = selItems.filter(isGroupableItem);
+    const groupableSel = selItems.filter(it => isGroupableItem(it) && !storyboardOf(it));
     const canGroup = groupableSel.length >= 2;
+    const selBoard = sel === 1 && isStoryboard(selItems[0]) ? selItems[0] : null;
     const sharedGids = [...new Set(groupableSel.map(i => i.groupId).filter(Boolean))];
-    const canUngroup = (sel === 1 && isGroupItem(selItems[0]))
+    const canUngroup = (sel === 1 && isGroupItem(selItems[0]) && !selBoard)
       || (sharedGids.length === 1 && groupableSel.length > 0);
-    entries.push({ cat: 'Selection' });
+    if (selBoard) entries.push(...storyboardMenuEntries(selBoard, x, y));
+    entries.push({ cat: selBoard ? 'Storyboard' : 'Selection' });
     const only = sel === 1 ? selItems[0] : null;
     if (only && isDocCard(only)) entries.push({ l: 'Open document', f: () => void openDocReader(only) });
     else if (only?.clipDocId && documents.has(only.clipDocId)) {
@@ -21411,11 +22811,20 @@ function showMenu(x, y, hitItem) {
     }
     entries.push(
       { l: copyMenuLabel(selItems), k: 'Ctrl+C', f: copySelection },
-      { l: 'Duplicate', k: 'Ctrl+D', f: duplicateSelection },
+      { l: selBoard && sbActive ? 'Duplicate shot' : 'Duplicate', k: 'Ctrl+D', f: duplicateSelection },
     );
+    if (selBoard) {
+      if (!selBoard.locked) entries.push({ l: 'Picture shape', sub: 'sbshape' });
+      entries.push(
+        { l: 'Copy shot list', f: () => void copyShotList(selBoard) },
+        { l: 'Export printable PDF…', f: () => void exportStoryboardPdf(selBoard) },
+        { l: selBoard.locked ? 'Unlock' : 'Lock', f: () => toggleGroupLock(selBoard) },
+      );
+    }
     if (canGroup) entries.push({ l: 'Group', k: 'Ctrl+G', f: createGroupFromSelection });
     if (canUngroup) entries.push({ l: 'Ungroup', k: 'Ctrl+Shift+G', f: ungroupFromSelection });
-    const selGroup = sel === 1 && isGroupItem(selItems[0]) ? selItems[0] : null;
+    const selGroup = sel === 1 && isGroupItem(selItems[0]) && !selBoard ? selItems[0] : null;
+    if (selectionCanStoryboard()) entries.push({ l: 'Make a storyboard', sub: 'storyboard' });
     if (selGroup) {
       entries.push(
         { l: 'Rename group…', f: () => focusGroupNameInput() },
@@ -21424,10 +22833,10 @@ function showMenu(x, y, hitItem) {
         { l: 'Pack group', f: () => packGroup(selGroup) },
       );
     }
-    entries.push(
+    if (!selBoard) entries.push(
       { l: sel > 1 ? 'Export images' : 'Export image', k: 'Ctrl+E', f: () => openExportDialog('images') },
     );
-    if (selectedTaggableItems().length) {
+    if (!selBoard && selectedTaggableItems().length) {
       entries.push({ l: 'Labels', sub: 'tags' });
     }
     const paletteSource = paletteSourceFor(hitItem || selItems[0]);
@@ -21454,7 +22863,7 @@ function showMenu(x, y, hitItem) {
       entries.push({ l: 'Match size', sub: 'matchsize' });
     }
     entries.push(
-      { l: 'Delete', k: 'Del', f: deleteSelection, danger: true },
+      { l: selBoard && sbActive ? 'Remove shot' : selBoard ? 'Delete storyboard' : 'Delete', k: 'Del', f: deleteSelection, danger: true },
       { sep: true },
     );
   }
@@ -21465,8 +22874,9 @@ function showMenu(x, y, hitItem) {
     { l: 'Add text note', k: 'Shift+T', f: () => createNote(pos) },
     { l: 'Add images or documents', k: '', f: () => filePick.click() },
     { l: 'Blank canvas', sub: 'blankcanvas' },
+    { l: 'Empty storyboard', f: () => addEmptyStoryboard(pos) },
     { l: 'Pack all', k: 'P', f: arrangeAll },
-    { l: 'Fit view', k: 'F', f: () => fitTo(state.sel.size ? selectedItems() : state.items.filter(i => !isGroupItem(i))) },
+    { l: 'Fit view', k: 'F', f: () => fitTo(state.sel.size ? selectedItems() : fittableItems()) },
     { sep: true },
     { cat: 'Files' },
     { l: 'Export board…', k: 'Ctrl+E', f: () => openExportDialog('board') },
@@ -21537,6 +22947,25 @@ function showMenu(x, y, hitItem) {
             { l: 'Same size', k: 'longest sides match', f: normalizeImagesByScale },
           ],
         });
+      });
+    } else if (en.sub === 'storyboard') {
+      d.innerHTML = `<span>${en.l}</span><span class="sub-arrow">▸</span>`;
+      d.addEventListener('click', e => {
+        e.stopPropagation();
+        openCtxSubMenu(d, x, y, {
+          title: 'Storyboard',
+          items: [
+            { l: 'Wide', k: '16:9, text below', f: () => makeStoryboard('wide') },
+            { l: 'Vertical', k: '9:16, for reels', f: () => makeStoryboard('vertical') },
+            { l: 'Shot list', k: 'picture left, text right', f: () => makeStoryboard('list') },
+          ],
+        });
+      });
+    } else if (en.sub === 'sbshape') {
+      d.innerHTML = `<span>${en.l}</span><span class="sub-arrow">▸</span>`;
+      d.addEventListener('click', e => {
+        e.stopPropagation();
+        openCtxSubMenu(d, x, y, { title: 'Picture shape', items: shapeMenuItems(singleSelectedGroup()) });
       });
     } else if (en.sub === 'blankcanvas') {
       d.innerHTML = `<span>${en.l}</span><span class="sub-arrow">▸</span>`;
@@ -22416,6 +23845,8 @@ window.addEventListener('pointerdown', e => {
   if (!e.target.closest('#drawColorBtn') && !e.target.closest('#drawColorPop')) closeDrawColorPop();
   if (!e.target.closest('#sGroupColor') && !e.target.closest('#groupColorPop')) closeGroupColorPop();
   if (!e.target.closest('#sMatchSize') && !e.target.closest('#matchSizePop')) closeMatchSizePop();
+  if (!e.target.closest('#sStoryboard') && !e.target.closest('#sbPop')) closeStoryboardPop();
+  if (!e.target.closest('#sSbShape') && !e.target.closest('#sbShapePop')) closeStoryboardShapePop();
   if (!e.target.closest('#btnDraw') && !e.target.closest('#drawPanelWrap')
       && !e.target.closest('#drawColorBtn')
       && !e.target.closest('#drawCanvasPop') && !e.target.closest('#drawColorPop')) closeDrawFeatures();
@@ -22500,6 +23931,8 @@ window.addEventListener('keydown', e => {
   if (k === 'escape') {
     if (noteEditId) { finishNoteEdit(); return; }
     if ($('#matchSizePop')?.classList.contains('open')) { closeMatchSizePop(); return; }
+    if ($('#sbPop')?.classList.contains('open')) { closeStoryboardPop(); return; }
+    if ($('#sbShapePop')?.classList.contains('open')) { closeStoryboardShapePop(); return; }
     if (addFeaturesOpen) { closeAddFeatures(); return; }
     // Stopping drawing comes before closing the Draw panel, so the one Esc that
     // the 'Esc to stop' toast promises really stops it while the panel is open.
@@ -22514,6 +23947,7 @@ window.addEventListener('keydown', e => {
     if (tool === 'eyedropper') { tool = null; canvas.style.cursor = 'default'; toast('Eyedropper canceled'); invalidate(); return; }
     if (cropItemId) { exitCropMode(); toast('Crop done'); return; }
     if (paletteGuide) { closePaletteGuide(); return; }
+    if (stepOutOfStoryboard()) return;
   }
 
   if (e.code === 'Space' && e.target.closest('#paletteGuide button')) return;
@@ -22542,10 +23976,13 @@ window.addEventListener('keydown', e => {
       if (it && isNoteItem(it)) {
         e.preventDefault();
         editNote(it);
+      } else if (sbActive) {
+        e.preventDefault();
+        focusStoryboardField('action');
       }
     }
     else if (k === 'delete' || k === 'backspace') deleteSelection();
-    else if (k === 'f') fitTo(state.sel.size ? selectedItems() : state.items.filter(i => !isGroupItem(i)));
+    else if (k === 'f') fitTo(state.sel.size ? selectedItems() : fittableItems());
     else if (k === 'm') { e.preventDefault(); toggleMinimap(); }
     else if (k === 'p') arrangeAll();
     else if (e.shiftKey && k === 't') {
@@ -22587,7 +24024,9 @@ window.addEventListener('keydown', e => {
         if (k === 'arrowdown') panView(0, -step);
       } else {
         const step = (e.shiftKey ? 20 : 2) / state.view.s;
-        if (!mode) {
+        if (sbActive) {
+          if (!mode) stepStoryboardShot(k === 'arrowright' || k === 'arrowdown' ? 1 : -1);
+        } else if (!mode) {
           const record = !e.repeat;
           if (k === 'arrowleft') nudge(-step, 0, record);
           if (k === 'arrowright') nudge(step, 0, record);
@@ -23182,6 +24621,7 @@ function updateSelBar() {
   bar.classList.toggle('group-sel', !!grp);
   syncAnnotSelBar(bar);
   if (n) $('#selcount').textContent = n === 1 ? '1 selected' : `${n} selected`;
+  syncStoryboardUi(bar, isStoryboard(grp) ? grp : null);
   if (grp) {
     const nameInp = $('#sGroupName');
     if (nameInp && document.activeElement !== nameInp) nameInp.value = grp.name || '';
@@ -23190,7 +24630,8 @@ function updateSelBar() {
     const lockBtn = $('#sGroupLock');
     if (lockBtn) {
       lockBtn.classList.toggle('on', !!grp.locked);
-      lockBtn.dataset.tip = grp.locked ? 'Unlock group' : 'Lock group';
+      const what = isStoryboard(grp) ? 'storyboard' : 'group';
+      lockBtn.dataset.tip = grp.locked ? `Unlock ${what}` : `Lock ${what}`;
     }
   }
   // Last, once the count and buttons have settled the bar's width.
@@ -23454,7 +24895,9 @@ $('#sDel').addEventListener('click', deleteSelection);
 filePick.addEventListener('change', async () => {
   if (filePick.files.length) await addFiles(filePick.files, null);
   filePick.value = '';
+  sbFillTarget = null;
 });
+filePick.addEventListener('cancel', () => { sbFillTarget = null; });
 boardPick.addEventListener('change', async () => {
   if (boardPick.files.length) await loadBoardFile(boardPick.files[0]);
   boardPick.value = '';
@@ -23820,6 +25263,7 @@ function applyTheme(name) {
   BG_WORKSPACE = cs.getPropertyValue('--workspace').trim() || BG_WORKSPACE;
   GRID_DOT_COLOR = cs.getPropertyValue('--grid-dot').trim() || GRID_DOT_COLOR;
   ACC = cs.getPropertyValue('--acc').trim() || ACC;
+  sbTheme = { surface: cs.getPropertyValue('--surface-1').trim(), txt: cs.getPropertyValue('--txt').trim(), mut: cs.getPropertyValue('--mut').trim() };
   docReader?.post({ type: 'theme', theme: docReaderTheme() });
   try { localStorage.setItem('refboard.theme', theme); } catch (e) {}
   if (!applyingRemoteSettings) publishSharedSettings();
@@ -23852,6 +25296,7 @@ async function init() {
   setupDrawColorPicker();
   setupGroupColorPicker();
   setupMatchSizePop();
+  setupStoryboards();
   populateFontSelect();
   db = await openDB();
   // Pixel-edit undo keeps its "before" bitmaps here. Clear leftovers from a
@@ -25240,6 +26685,10 @@ const searchEscape = str => String(str ?? '')
 
 function searchableText(it) {
   if (isNoteItem(it)) return stripNoteMarkdown(String(it.text || '').replace(/\n/g, ' ')).trim();
+  if (isStoryboard(it)) {
+    return [it.name, ...it.storyboard.shots.flatMap(s => [s.camera, s.action, s.talk])]
+      .map(t => String(t || '').replace(/\n/g, ' ').trim()).filter(Boolean).join('  ');
+  }
   if (isGroupItem(it)) return String(it.name || '').trim();
   return String(it.name || '').trim();
 }
@@ -25254,6 +26703,7 @@ function searchableTextWithTags(it) {
 
 function searchKindLabel(it) {
   if (isNoteItem(it)) return 'note';
+  if (isStoryboard(it)) return 'storyboard';
   if (isGroupItem(it)) return 'group';
   if (isArrowItem(it)) return 'arrow';
   if (isInkItem(it)) return 'ink';
@@ -25408,6 +26858,20 @@ window.RefBoard = {
   get onLanding() { return onLanding; },
   // Snip hook: which item the last Ctrl+Alt+S snip became, and when.
   get lastSnipForTest() { return lastSnipForTest; },
+  // Storyboard hooks: where each shot is on the board, and what is open.
+  storyboardsForTest: () => groupItems().filter(isStoryboard).map(g => {
+    const k = g.storyboard.scale;
+    const at = r => ({ x: g.x + r.x * k, y: g.y + r.y * k, w: r.w * k, h: r.h * k });
+    const lay = storyboardLayoutOf(g);
+    return {
+      id: g.id, name: g.name, tpl: g.storyboard.tpl, ratio: g.storyboard.ratio || null, scale: k, x: g.x, y: g.y, w: g.w, h: g.h,
+      active: sbActive?.gid === g.id ? sbActive.shotId : null, title: at(lay.title),
+      shots: g.storyboard.shots.map((s, i) => {
+        const it = storyboardPicture(g, s.id);
+        return { ...s, pic: at(lay.shots[i].pic), cap: at(lay.shots[i].cap), itemId: it?.id || null, imgId: it?.imgId || null, crop: it ? { ...it.crop } : null };
+      }),
+    };
+  }),
   // Document hooks.
   addFiles,
   documents,

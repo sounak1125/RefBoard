@@ -28,6 +28,8 @@ const { pathToFileURL } = require('url');
 const PDF_MAX_CSS_PX = 19200;
 const PX_TO_PT = 0.75;
 const PDF_READY_TIMEOUT_MS = 180_000;
+/* A4 landscape, for a storyboard. */
+const SHEET_PAGE = { scale: 1, wPx: 1123, hPx: 794, wPt: 841.89, hPt: 595.28 };
 
 const VIEWER_IMAGE_MIMES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp', 'image/svg+xml',
@@ -296,12 +298,16 @@ function registerBoardExportIpc({ ipcMain, dialog, app, BrowserWindow, session, 
       await s.chain;
       validatePayload(payload, s.images);
       let layout = null;
-      if (s.kind === 'pdf') {
+      if (s.kind === 'pdf' && payload.sheet) {
+        // A storyboard prints on A4 pages the runtime lays out itself.
+        layout = { ...SHEET_PAGE };
+        payload = { ...payload, allowSave: 0, print: { bg: '#ffffff' } };
+      } else if (s.kind === 'pdf') {
         layout = pdfPageLayout(payload.bounds.w, payload.bounds.h);
         const bg = payload.print?.bg === 'white' ? '#ffffff' : payload.bg;
         payload = { ...payload, allowSave: 0, print: { scale: layout.scale, wPx: layout.wPx, hPx: layout.hPx, bg } };
-      } else if (payload.print) {
-        payload = { ...payload, print: undefined };
+      } else if (payload.print || payload.sheet) {
+        payload = { ...payload, print: undefined, sheet: undefined };
       }
       const tail = viewerTail(s.template, payload, s.runtime);
       await s.handle.write(tail);

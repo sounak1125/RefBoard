@@ -263,9 +263,11 @@ try {
     'sep', 'sAlignH', 'sAlignV', 'sArrangeGrid',
     'sep', 'sAlignLeft', 'sAlignCenter', 'sAlignRight',
     'sep', 'sMatchSize',
+    'sep', 'sStoryboard',
     'sep', 'sDel',
-  ], 'five images: Arrange, Line up rows and Match size, each behind a separator');
-  assert.ok(multiBar.width <= 600, `the bar must be no wider than before (about 595 px), got ${multiBar.width}`);
+  ], 'five images: Arrange, Line up rows, Match size and Storyboard, each behind a separator');
+  // Storyboard is the one button that carries its name, which took this from 595 px.
+  assert.ok(multiBar.width <= 720, `the bar must not grow past about 710 px, got ${multiBar.width}`);
   assert.deepEqual(singleBar.seq, ['selcount', 'sCopy', 'sDup', 'sOrig', 'sDragOut', 'sTags', 'sFill', 'sep', 'sPalette', 'sep', 'sDel'],
     'a single image shows Extract palette between separators');
 

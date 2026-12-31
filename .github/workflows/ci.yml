@@ -164,3 +164,6 @@ jobs:
 
       - name: Documents smoke
         run: npm run test:documents-smoke
+
+      - name: Storyboard smoke
+        run: npm run test:storyboard-smoke

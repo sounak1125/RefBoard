@@ -52,6 +52,7 @@ vm.runInNewContext(`
   const snapCandBufX = [], snapCandBufY = [];
   const boardSize = () => ({ w: 1400, h: 900 });
   const isGroupItem = it => it?.kind === 'group';
+  const isStoryboard = it => isGroupItem(it) && !!it.storyboard;
   const isArrowItem = it => it?.kind === 'arrow';
   const isInkItem = it => it?.kind === 'ink';
   const isAnnotationItem = it => isArrowItem(it) || isInkItem(it);
