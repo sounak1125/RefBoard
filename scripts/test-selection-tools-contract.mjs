@@ -37,7 +37,7 @@ for (const id of ['sNormScale', 'sNormWidth', 'sNormHeight']) {
 const barOrder = [...barHtml.matchAll(/<(?:button|span)[^>]*?(?:id="(s\w+)"|class="sep ([\w-]+)")/g)]
   .map(m => m[1] || `sep:${m[2]}`)
   // A storyboard's own controls replace the front of the bar; they are never shown with these.
-  .filter(token => token !== 'sep:sel-sb-only' && /^(sep:|sPalette|sAlign|sArrange|sMatch|sStoryboard)/.test(token));
+  .filter(token => !['sep:sel-sb-only', 'sep:sel-audio-only'].includes(token) && /^(sep:|sPalette|sAlign|sArrange|sMatch|sStoryboard)/.test(token));
 assert.deepEqual(barOrder.slice(0, 15), [
   'sep:sel-one-image-only', 'sPalette',
   'sep:sel-multi-only', 'sAlignH', 'sAlignV', 'sArrangeGrid',

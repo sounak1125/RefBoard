@@ -476,6 +476,11 @@ body.board-active:not(.titlebar-revealed) #selbar{ top:var(--float-gap); }
 #selbar.can-sb .sel-can-sb-only.sep, #selbar.sb-sel .sel-sb-only.sep{ display:block; }
 #selbar.sb-sel :is(#sOrig, #sDragOut, #sTags, #sGroupName, #sGroupPack){ display:none; }
 #selbar.sb-sel #selcount{ min-width:54px; }
+/* An audio card: copying means the file, so the picture's own Copy and Export go. */
+#selbar:not(.audio-sel) .sel-audio-only{ display:none; }
+#selbar.audio-sel :is(#sCopy, #sOrig){ display:none; }
+#sAudioPlay svg{ fill:currentColor; stroke:none; }
+#sAudioPlay:not(.playing) .pause, #sAudioPlay.playing .play{ display:none; }
 #selbar .tb.tb-text{ width:auto; gap:7px; padding:0 11px 0 8px; font:inherit; font-size:12.5px; white-space:nowrap; }
 /* A fixed box at left:50% may only shrink-wrap to half the window; the bar is wider than that now. */
 #selbar{ width:max-content; max-width:calc(var(--split-left, 100vw) - var(--doc-w, 0px) - 16px); }
@@ -560,12 +565,26 @@ body.board-active:not(.titlebar-revealed) #selbar{ top:var(--float-gap); }
 .sbe-n{ min-width:18px; padding-top:4px; font-size:15px; font-weight:600; text-align:center; }
 .sbe-sec{ display:flex; align-items:center; gap:4px; color:var(--mut); }
 #sbEditor .sbe-sec input{ width:36px; height:27px; padding:0 6px; text-align:right; }
-#sbEditor [data-f="action"], .sbe-talk, .sbe-audio{ grid-column:1 / -1; }
+#sbEditor [data-f="action"], .sbe-talk{ grid-column:1 / -1; }
 .sbe-talk{ display:flex; gap:6px; }
 .sbe-talk svg{ flex:none; width:15px; height:15px; margin:6px 0 0 2px; fill:none; stroke:var(--mut); stroke-width:2; stroke-linejoin:round; }
-.sbe-audio:empty{ display:none; }
 #sbTitleEdit{ width:300px; height:30px; padding:0 7px; font:600 16px/26px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
 #sbTitleEdit.show{ display:block; }
+
+/* The open shot's audio, the last thing in its box. */
+#sbeAudio{ grid-column:1 / -1; display:grid; gap:6px; min-width:0; }
+.sbe-clip{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; }
+.sbe-clip-name{ flex:1 1 60px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sbe-clip-time{ color:var(--mut); font-size:12px; font-variant-numeric:tabular-nums; }
+#sbeAudio button{
+  height:27px; margin:0; padding:0 9px; border:1px solid var(--line); border-radius:6px;
+  background:var(--surface-2); color:var(--txt); font:inherit; font-size:12px; line-height:1; white-space:nowrap; cursor:pointer;
+}
+#sbeAudio button:hover{ border-color:var(--line-strong); background:var(--surface-3); }
+#sbeAudio button:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
+#sbeAudio .sbe-clip-play{ display:grid; place-items:center; width:27px; padding:0; }
+.sbe-clip-play svg{ width:14px; height:14px; fill:var(--acc); }
+#sbeAudio .sbe-clip-add{ justify-self:start; color:var(--mut); }
 
 /* The filter panel sits beside the toolbar rather than over the board: while
    you are choosing tags you need to watch what dims. */
@@ -3868,7 +3887,7 @@ try {
 <div id="addPanelWrap" aria-hidden="true">
 <div id="addPanel">
   <span class="draw-lbl">Add</span>
-  <button class="tb" id="addImageBtn" data-tip-title="Images or documents" data-badge="documents">
+  <button class="tb" id="addImageBtn" data-tip-title="Images, documents or audio" data-badge="documents">
     <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.8"/><path d="M3.5 16.5 9 11l4 4 3-3 4.5 4.5"/></svg>
   </button>
   <button class="tb" id="addCanvasBtn" data-tip-title="Canvas">
@@ -4017,6 +4036,13 @@ try {
 
 <div id="selbar" class="pill">
   <span id="selcount"></span>
+  <button class="tb tb-text sel-audio-only" id="sAudioPlay" aria-label="Play" data-tip="Play or pause">
+    <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20z"/></svg><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z"/></svg><span>Play</span>
+  </button>
+  <button class="tb tb-text sel-audio-only" id="sAudioCopy" aria-label="Copy audio" data-tip="Copy the file  (Ctrl+C)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy audio</span>
+  </button>
+  <span class="sep sel-audio-only"></span>
   <button class="tb tb-text sel-sb-only" data-sb-tpl="wide" aria-label="Wide" data-tip="16:9, text below">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5"/></svg><span>Wide</span>
   </button>
@@ -4820,6 +4846,7 @@ try {
 </div>
 
 <input type="file" id="filePick" multiple accept="image/*,.pdf,.docx,.txt,.md" hidden>
+<input type="file" id="audioPick" multiple hidden>
 <input type="file" id="boardPick" accept=".refboard,application/json" hidden>
 
 <script src="./scripts/snip-shortcut.js"></script>
@@ -4900,6 +4927,7 @@ import {
   createShot,
   drawStoryboardLayout,
   moveShot,
+  nearestShot,
   normalizeStoryboard,
   parseRatio,
   SB_EMPTY_SHOTS,
@@ -4917,6 +4945,32 @@ import {
   storyboardSheet,
   storyboardViewerParts,
 } from './scripts/storyboard.mjs';
+import {
+  AUDIO_ACCEPT,
+  AUDIO_CARD,
+  audioBrokenMessage,
+  audioFileName,
+  audioMimeOf,
+  audioRefsOf,
+  audioSizeProblem,
+  audioUnsupportedMessage,
+  cleanSecs,
+  drawAudioCover,
+  drawAudioProgress,
+  evenPeaks,
+  formatAudioTime,
+  hasAudioHeader,
+  isAudioFile,
+  isAudioMime,
+  onCardPlay,
+  peaksOf,
+  sameBytes,
+  SHOT_CLIPS_MAX,
+  SHOT_FULL_MESSAGE,
+  shouldDrawWave,
+  splitAudioName,
+  WAVE_RATE,
+} from './scripts/audio-clips.mjs';
 import {
   DOC_CLIP_TEXT_MAX,
   DOC_ORIGIN,
@@ -5282,6 +5336,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Null-safe: callers hand these whatever byId returned, and a stale selection
 // id or an empty selection is not an error, just not that kind of item.
 const isImageItem = it => !!it && (it.kind || 'image') === 'image';
+// A sound's card is an image item too, but nothing that works on pictures wants it.
+const isAudioCard = it => isImageItem(it) && typeof it.audioId === 'string' && !!it.audioId;
+const isPictureItem = it => isImageItem(it) && !isAudioCard(it);
 const isNoteItem = it => it?.kind === 'note';
 const isArrowItem = it => it?.kind === 'arrow';
 const isInkItem = it => it?.kind === 'ink';
@@ -5681,6 +5738,7 @@ function findDropTargetGroup(movingIds) {
   const movers = [...movingIds].map(id => byId(id)).filter(it => it && isGroupableItem(it) && !storyboardOf(it));
   if (!movers.length) return null;
   const pictures = storyboardMovers(movers, movingIds);
+  const sounds = audioMovers(movers, movingIds);
   const moverBb = bboxOf(movers);
   const centerX = moverBb.x + moverBb.w / 2;
   const centerY = moverBb.y + moverBb.h / 2;
@@ -5688,9 +5746,12 @@ function findDropTargetGroup(movingIds) {
     if (g.locked) continue;
     if (movingIds.has(g.id)) continue;
     if (movers.some(m => m.groupId === g.id)) continue;
-    if (isStoryboard(g) && !pictures.length) continue;
+    if (isStoryboard(g) && !pictures.length && !sounds.length) continue;
     const r = itemUiRect(g);
     if (centerX >= r.x && centerX <= r.x + r.w && centerY >= r.y && centerY <= r.y + r.h) return g;
+    // The shot is the one under the pointer, and a card held near its end can be
+    // over a shot while its middle is still outside the storyboard.
+    if (isStoryboard(g) && sounds.length && pointInBoardRect(...toBoard(mouse.x, mouse.y), r)) return g;
   }
   return null;
 }
@@ -5823,7 +5884,7 @@ function drawStoryboard(c, g, { hints = false } = {}) {
   if (state.boardGray) c.filter = 'grayscale(1)';
   c.translate(g.x, g.y);
   c.scale(g.storyboard.scale, g.storyboard.scale);
-  drawStoryboardLayout(c, storyboardLayoutOf(g), storyboardColorsOf(g), { hints, hasPicture: storyboardHasPicture(g),
+  drawStoryboardLayout(c, storyboardLayoutOf(g), storyboardColorsOf(g), { hints, hasPicture: storyboardHasPicture(g), playing: hints && audioNow ? clipInUse(g) : null,
     openShot: hints && sbActive?.gid === g.id && sbEditorEl.classList.contains('show') ? sbActive.shotId : null });
   c.restore();
 }
@@ -5845,7 +5906,7 @@ function layoutStoryboard(g) {
   // here would take a picture straight back in.
   invalidateWorkspaceBBox();
   for (const it of childrenOfGroup(g.id)) {
-    if (!isImageItem(it)) { it.groupId = null; continue; }
+    if (!isPictureItem(it)) { it.groupId = null; continue; }
     const at = shots.findIndex(s => s.id === it.panelId);
     if (at >= 0 && !pictures.has(it.panelId)) { pictures.set(it.panelId, it); continue; }
     const shot = createShot(uid());
@@ -5899,7 +5960,7 @@ function storyboardSourceImages() {
       for (const kid of sortItemsForExport(childrenOfGroup(it.id).filter(isImageItem), 'visual', boundsOf)) picked.add(kid);
     } else if (isImageItem(it)) picked.add(it);
   }
-  return [...picked].filter(it => !isDocCard(it) && !storyboardOf(it));
+  return [...picked].filter(it => !isDocCard(it) && !isAudioCard(it) && !storyboardOf(it));
 }
 
 /* Runs on every pointermove of a marquee, so it stops at the second image. */
@@ -5908,8 +5969,8 @@ function selectionCanStoryboard() {
   for (const id of state.sel) {
     const it = byId(id);
     if (!it || isStoryboard(it) || storyboardOf(it)) continue;
-    if (isImageItem(it) && !isDocCard(it)) n++;
-    else if (isGroupItem(it)) n += childrenOfGroup(it.id).filter(isImageItem).length;
+    if (isPictureItem(it) && !isDocCard(it)) n++;
+    else if (isGroupItem(it)) n += childrenOfGroup(it.id).filter(isPictureItem).length;
     if (n >= 2) return true;
   }
   return false;
@@ -6012,7 +6073,11 @@ function keepStoryboardsClearOf(box) {
 /* Which of the moving items may go into a storyboard: loose pictures, not a
    whole group that happens to pass over it, and not document cards. */
 function storyboardMovers(movers, movingIds) {
-  return movers.filter(it => isImageItem(it) && !isDocCard(it) && !(it.groupId && movingIds.has(it.groupId)) && !storyboardOf(it));
+  return movers.filter(it => isPictureItem(it) && !isDocCard(it) && !(it.groupId && movingIds.has(it.groupId)) && !storyboardOf(it));
+}
+/* Audio cards go to a shot as a clip, never as its picture. */
+function audioMovers(movers, movingIds) {
+  return movers.filter(it => isAudioCard(it) && !(it.groupId && movingIds.has(it.groupId)));
 }
 
 /* Puts loose images into a storyboard at a board point (or into one given
@@ -6057,7 +6122,7 @@ function placePicturesOnStoryboard(g, pictures, bx, by, shotId = null) {
 /* Newly added images land in a storyboard when the picker was opened from one
    of its shots, or when they were dropped or pasted onto it. */
 function placeInStoryboard(added, pos) {
-  const pictures = added.filter(it => !isDocCard(it));
+  const pictures = added.filter(it => !isDocCard(it) && !isAudioCard(it));
   const wanted = sbFillTarget && byId(sbFillTarget.gid);
   if (isStoryboard(wanted) && wanted.storyboard.shots.some(s => s.id === sbFillTarget.shotId)) {
     placePicturesOnStoryboard(wanted, pictures, wanted.x, wanted.y, sbFillTarget.shotId);
@@ -6236,8 +6301,9 @@ function doubleClickStoryboard(g, it, sx, sy) {
 function storyboardCursor(g, it, sx, sy) {
   if (sbReframeId && it.id === sbReframeId) return 'move';
   const { zone } = storyboardHitAt(g, ...toBoard(sx, sy));
+  if (zone === 'play') return 'pointer';
   if (g.locked) return 'default';
-  return zone === 'pic' ? 'grab' : zone === 'frame' ? 'default' : 'text';
+  return zone === 'clip' ? 'pointer' : zone === 'pic' ? 'grab' : zone === 'frame' ? 'default' : 'text';
 }
 
 /* Where the dragged shot would land: { g, drop } in whichever storyboard is
@@ -6457,6 +6523,7 @@ function fillStoryboardEditor(g) {
     const input = sbField(f);
     if (input.value !== shot[f] && !(same && document.activeElement === input)) input.value = shot[f];
   }
+  renderShotAudio(g, shot);
 }
 
 function typeStoryboardField(input) {
@@ -6556,7 +6623,9 @@ function drawStoryboardUi() {
     }
   } else if (mode?.type === 'move' && mode.pushed && isStoryboard(byId(dropTargetGroupId))) {
     const under = storyboardUnder(mouse.x, mouse.y, { fill: true });
-    if (under?.g.id === dropTargetGroupId) drawStoryboardDrop(under.g, under.drop);
+    const near = storyboardMovers(mode.movingItems, mode.movingIds).length ? null : storyboardShotNear(byId(dropTargetGroupId), ...toBoard(mouse.x, mouse.y));
+    if (near) strokeStoryboardRect(byId(dropTargetGroupId), near, ACC, 2);
+    else if (under?.g.id === dropTargetGroupId) drawStoryboardDrop(under.g, under.drop);
     else strokeStoryboardRect(byId(dropTargetGroupId), { x: 0, y: 0, w: SB_W, h: storyboardLayoutOf(byId(dropTargetGroupId)).h }, ACC, 2);
   }
   if ($('#sbPop')?.classList.contains('open')) {
@@ -6779,7 +6848,7 @@ function storyboardMenuEntries(g, x, y) {
       { l: 'Take picture out', f: () => takePictureOut(g, shotId, g.x + g.w + picture.w * 0.6, picture.y + picture.h / 2) },
     );
   }
-  entries.push({ l: 'Add a shot after this', f: () => addStoryboardShot(g, shotId) }, { sep: true });
+  entries.push({ l: 'Add audio…', f: () => pickAudioForShot(g, shotId) }, { l: 'Add a shot after this', f: () => addStoryboardShot(g, shotId) }, { sep: true });
   return entries;
 }
 
@@ -7025,10 +7094,15 @@ function syncAddPanelPosition() {
 }
 let splitContentWidth = 0;
 let splitAnimating = false;
-/* The documents this board holds: id -> { id, blob, type, name }. A document is
-   never drawn; its card is an image item whose `docId` points here. */
+/* The documents and sounds this board holds: id -> { id, blob, type, name }.
+   They are never drawn; a document's card is an image item whose `docId`
+   points here, a sound's has `audioId`, and a storyboard's shots list theirs. */
 const documents = new Map();
 let docReader = null;           // the open reader, see openDocReader
+let audioEl = null;             // the one audio element, see toggleAudio
+let audioNow = null;            // what it holds, or null
+let audioTimer = 0;             // repaints the progress line, only while playing
+let audioDrawn = -1;
 let docPanelWidth = 0;          // the part of the pane it takes, in CSS pixels
 function paneWidth() {
   return splitContentWidth > 0 ? splitContentWidth : innerWidth;
@@ -9314,6 +9388,7 @@ function releaseAllImages() {
   closeImageRecordBitmaps(images);
   images.clear();
   closeDocReader();
+  stopAudio();
   documents.clear();
   imageDisplayTargets.clear();
   imageDesiredTargets.clear();
@@ -9431,6 +9506,7 @@ function reconcileNoteBoxesInItems(items) {
 function resetLiveSessionToBlank() {
   closePaletteGuide();
   closeDocReader();
+  stopAudio();
   documents.clear();
   closeImageRecordBitmaps(images);
   images.clear();
@@ -9660,6 +9736,7 @@ function isNavigatingView() {
 }
 
 function scheduleSave(markDirty = true) {
+  if (audioNow) stopAudioIfGone();
   if (markDirty) markBoardDirty();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -10856,7 +10933,7 @@ const COMPARE_FIT_PAD = 24;
 let compareSession = null;
 let compareHatch = null;        // { dpr, pattern }
 
-const compareEligible = () => state.sel.size === 2 && selectedImages().length === 2;
+const compareEligible = () => state.sel.size === 2 && selectedPictures().length === 2;
 
 /** One side as the board shows it, kept upright: crop, flips and grayscale. */
 function compareSide(it) {
@@ -12186,6 +12263,7 @@ function parseItemClipboardPayload(raw) {
       items: j.items,
       selectedIds: Array.isArray(j.selectedIds) ? j.selectedIds.filter(id => ids.has(id)) : [],
       images: j.images && typeof j.images === 'object' ? j.images : null,
+      audio: j.audio && typeof j.audio === 'object' ? j.audio : null,
     };
   } catch {
     return null;
@@ -12247,6 +12325,7 @@ function placeClipboardItemDefs(defs, payload, pos) {
   }
   const ids = new Set(defs.map(it => it.id));
   if (ids.size !== defs.length) return false;
+  defs = adoptClipboardAudio(defs, payload.audio);
   const groupIds = new Set(defs.filter(isGroupItem).map(it => it.id));
   const idMap = new Map(defs.map(it => [it.id, uid()]));
   const bb = bboxOf(defs);
@@ -12361,7 +12440,7 @@ async function pasteItemsRehydratingImages(payload, snap, pos) {
 /** Sync-drain a paste DataTransfer before any await (Chromium clears it after a macrotask). */
 function drainClipboardDataTransfer(dt) {
   if (!dt) {
-    return { types: [], plain: '', html: '', noteMime: '', itemMime: '', imageFiles: [], noteFiles: [], itemFiles: [], docFiles: [], docText: null };
+    return { types: [], plain: '', html: '', noteMime: '', itemMime: '', imageFiles: [], noteFiles: [], itemFiles: [], docFiles: [], audioFiles: [], docText: null };
   }
   const types = [...(dt.types || [])];
   const plain = dt.getData('text/plain') || '';
@@ -12394,8 +12473,9 @@ function drainClipboardDataTransfer(dt) {
     if (f.type?.startsWith('image/')) addImageFile(f);
   }
   const docFiles = [...(dt.files || [])].filter(f => docKindOf(f));
+  const audioFiles = [...(dt.files || [])].filter(isAudioFile);
   const docText = parseDocText(dt.getData(DOC_TEXT_MIME));
-  return { types, plain, html, noteMime, itemMime, imageFiles, noteFiles, itemFiles, docFiles, docText };
+  return { types, plain, html, noteMime, itemMime, imageFiles, noteFiles, itemFiles, docFiles, audioFiles, docText };
 }
 
 async function collectClipboardNotes(snap, { allowAsyncRead = true } = {}) {
@@ -12465,6 +12545,7 @@ function copyMenuLabel(selItems) {
   if (selItems.length && selItems.every(isNoteItem)) {
     return selItems.length > 1 ? `Copy ${selItems.length} notes` : 'Copy';
   }
+  if (selItems.length === 1 && isAudioCard(selItems[0])) return 'Copy audio';
   if (selItems.length === 1 && isGroupItem(selItems[0])) return isStoryboard(selItems[0]) ? 'Copy storyboard' : 'Copy group';
   return selItems.length > 1 ? `Copy ${selItems.length} items` : 'Copy image';
 }
@@ -12790,6 +12871,12 @@ async function dragOutDragIcon(items) {
 async function stageDragOutFiles(items) {
   const entries = [];
   for (const [index, it] of items.entries()) {
+    if (isAudioCard(it)) {
+      // The file itself, never the picture on its card.
+      const doc = documents.get(it.audioId);
+      if (doc) entries.push({ blob: doc.blob, raw: true, ...splitAudioName(it.name || doc.name, doc.type) });
+      continue;
+    }
     const out = await itemToExportBlob(it, 'original', hasActiveCrop(it));
     if (!out?.blob) continue;
     entries.push({ it, index, blob: out.blob, ext: out.ext });
@@ -12797,13 +12884,13 @@ async function stageDragOutFiles(items) {
   if (!entries.length) return null;
 
   const names = buildDragOutNames(entries.map(e => ({
-    stem: dragOutStem(e.it, images.get(e.it.imgId), e.index),
+    stem: e.stem ?? dragOutStem(e.it, images.get(e.it.imgId), e.index),
     ext: e.ext,
   })));
 
   const files = [];
   for (const [i, e] of entries.entries()) {
-    files.push({ name: names[i], data: await blobToBase64(e.blob) });
+    files.push({ name: names[i], data: e.raw ? await e.blob.arrayBuffer() : await blobToBase64(e.blob) });
   }
 
   const [staged, icon] = await Promise.all([
@@ -12811,7 +12898,7 @@ async function stageDragOutFiles(items) {
     dragOutDragIcon(items),
   ]);
   const paths = staged?.paths || [];
-  return paths.length ? { paths, icon } : null;
+  return paths.length ? { paths, icon, what: entries.every(e => e.raw) ? 'audio file' : entries.some(e => e.raw) ? 'file' : 'image' } : null;
 }
 
 function beginDragOutStaging() {
@@ -12823,7 +12910,7 @@ function beginDragOutStaging() {
     toast(`Drag out handles up to ${DRAG_OUT_MAX_FILES} images — use Export images… instead`);
     return;
   }
-  if (items.length > 8) toast(`Preparing ${items.length} images…`, { duration: 20000 });
+  if (items.length > 8) toast(`Preparing ${items.length} ${items.some(isAudioCard) ? 'files' : 'images'}…`, { duration: 20000 });
   dragOutStaging = stageDragOutFiles(items).catch(err => {
     console.error('[drag-out] staging failed:', err);
     return null;
@@ -12842,10 +12929,10 @@ async function runDragOut(e) {
   } catch (err) {
     console.error('[drag-out] staging rejected:', err);
   }
-  if (!staged) { toast('Could not prepare the images to drag'); return; }
+  if (!staged) { toast('Could not prepare the files to drag'); return; }
   try {
     const r = await window.RefBoardAPI.startDragOut(staged.paths, staged.icon);
-    if (r?.started) toast(r.count > 1 ? `Dragging ${r.count} images` : 'Dragging image');
+    if (r?.started) toast(r.count > 1 ? `Dragging ${r.count} ${staged.what}s` : `Dragging ${staged.what}`);
     else toast('Could not start the drag');
   } catch (err) {
     console.error('[drag-out] startDrag failed:', err);
@@ -12873,6 +12960,10 @@ async function copySelection() {
     },
   )];
 
+  if (items.length === 1 && isAudioCard(items[0]) && documents.has(items[0].audioId)) {
+    return await copyAudioFile(items[0].audioId, items[0].name) ? { ok: true, deleteIds } : false;
+  }
+
   if (items.every(isNoteItem)) {
     const payload = buildNoteClipboardPayload(items);
     const plainText = items.map(n => String(n.text || '')).join('\n\n');
@@ -12898,6 +12989,8 @@ async function copySelection() {
     if (!isCurrent()) return false;
     // Attach original pixels so a cross-window paste can rebuild real sources.
     payload.images = await captureItemClipboardImages(payload, { isCancelled: () => !isCurrent() });
+    if (!isCurrent()) return false;
+    payload.audio = await captureItemClipboardAudio(payload.items);
     if (!isCurrent()) return false;
 
     // A single untouched PNG is the one case whose own bytes the clipboard will
@@ -12967,7 +13060,8 @@ async function menuPaste(pos) {
       else toast('No image on the clipboard');
       return;
     }
-    toast('No image on the clipboard');
+    // This route cannot see copied files; the keyboard's can.
+    toast('Nothing to paste here. For copied files, press Ctrl+V.');
   } catch (e) {
     toast('Press Ctrl+V to paste');
   }
@@ -12984,7 +13078,12 @@ window.addEventListener('paste', async e => {
   const pos = mouseOnCanvas() ? toBoard(mouse.x, mouse.y) : null;
 
   if (snap.docText) { addDocTextNote(snap.docText, pos); return; }
-  if (snap.docFiles.length) { await addDocuments(snap.docFiles, pos); return; }
+  if (snap.docFiles.length || snap.audioFiles.length) {
+    const placed = snap.docFiles.length ? await addDocuments(snap.docFiles, pos) : [];
+    // With the pointer over the open shot's text box, that shot is meant.
+    if (snap.audioFiles.length) await addAudio(snap.audioFiles, pos, { after: placed, shot: !pos && sbActive ? { ...sbActive } : null });
+    return;
+  }
 
   const itemPayload = await collectClipboardItems(snap);
   if (itemPayload && (pasteItemsFromClipboard(itemPayload, pos)
@@ -13036,7 +13135,7 @@ function mouseOnCanvas() {
 const isDocCard = it => isImageItem(it) && typeof it.docId === 'string' && !!it.docId;
 
 function usedDocuments(items, from = documents) {
-  const ids = new Set(items.filter(isDocCard).map(it => it.docId));
+  const ids = new Set([...items.filter(isDocCard).map(it => it.docId), ...audioRefsOf(items).keys()]);
   return [...ids].map(id => from.get(id)).filter(Boolean);
 }
 
@@ -13048,6 +13147,10 @@ async function loadSessionDocuments(items) {
     if (blob instanceof Blob && isDocumentMime(blob.type)) {
       found.set(it.docId, { id: it.docId, blob, type: blob.type, name: it.name || 'Document' });
     }
+  }
+  for (const [id, name] of audioRefsOf(items)) {
+    const blob = await dbGet('blobs', id);
+    if (blob instanceof Blob && isAudioMime(blob.type)) found.set(id, { id, blob, type: blob.type, name: audioFileName(name, blob.type) });
   }
   return found;
 }
@@ -13147,9 +13250,11 @@ async function addDocumentsImpl(files, pos, after) {
   return added;
 }
 
-/* Files from a drop or the picker: images and documents, and a word about the rest. */
-async function addFiles(fileList, pos) {
+/* Files from a drop or the picker: images, documents and audio, and a word
+   about the rest. `shot`: the storyboard shot whose box they were dropped on. */
+async function addFiles(fileList, pos, { shot = null } = {}) {
   const files = [...fileList];
+  shot ||= sbFillTarget && { ...sbFillTarget };
   const pictures = files.filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(f.name));
   const docs = files.filter(f => !pictures.includes(f) && docKindOf(f));
   let placed = [];
@@ -13157,8 +13262,10 @@ async function addFiles(fileList, pos) {
     placed = await addImages(pictures, pos);
     toast(`Added ${pictures.length} image${pictures.length > 1 ? 's' : ''}`);
   }
-  if (docs.length) await addDocuments(docs, pos, placed);
-  if (!pictures.length && !docs.length) toast(unsupportedFilesMessage(files), { duration: 5000 });
+  if (docs.length) placed = [...placed, ...await addDocuments(docs, pos, placed)];
+  const sounds = files.filter(f => !pictures.includes(f) && !docs.includes(f) && isAudioFile(f));
+  if (sounds.length) await addAudio(sounds, pos, { after: placed.filter(it => !storyboardOf(it)), shot });
+  if (!pictures.length && !docs.length && !sounds.length) toast(unsupportedFilesMessage(files), { duration: 5000 });
 }
 
 function docReaderTheme() {
@@ -13335,6 +13442,541 @@ $('#docPanelGrip').addEventListener('pointerdown', e => {
   grip.addEventListener('lostpointercapture', end, { once: true });
 });
 
+/* ================= audio =================
+   A sound is stored like a document (`documents`) and shown as a card, an
+   image item with `audioId`, or as a line on a storyboard's shot. Its bytes
+   are kept as they came, so copying hands back the very same file. Everything
+   that can be worked out without the DOM is in scripts/audio-clips.mjs. */
+
+const AUDIO_GONE = 'This board has the card for that audio, but not the audio itself';
+const AUDIO_PROBE_TIMEOUT_MS = 10000;
+const AUDIO_REPAINT_MS = 33;
+const CLIPBOARD_AUDIO_BYTES = 20 * 1024 * 1024;   // past this, a copied selection travels without its sounds
+
+/* Reads the length without decoding. A file that says a wrong one, or none, is fine. */
+function probeAudio(blob) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob);
+    const el = document.createElement('audio');
+    const done = ok => {
+      clearTimeout(timer);
+      const secs = ok ? cleanSecs(el.duration) : 0;
+      el.onloadedmetadata = el.onerror = null;
+      el.removeAttribute('src');
+      el.load();
+      URL.revokeObjectURL(url);
+      resolve({ ok, secs });
+    };
+    const timer = setTimeout(() => done(false), AUDIO_PROBE_TIMEOUT_MS);
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => done(true);
+    el.onerror = () => done(false);
+    el.src = url;
+  });
+}
+
+/* The only time a sound is ever decoded. At 8 kHz and once, to keep it cheap;
+   the samples go as soon as this returns. */
+async function audioPeaks(bytes) {
+  try {
+    const decoded = await new OfflineAudioContext(1, 1, WAVE_RATE).decodeAudioData(bytes);
+    const channels = Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i));
+    return { peaks: peaksOf(channels), secs: cleanSecs(decoded.duration) };
+  } catch {
+    return { peaks: evenPeaks(), secs: 0 };
+  }
+}
+
+async function bakeAudioCover(name, secs, peaks) {
+  const c = document.createElement('canvas');
+  c.width = AUDIO_CARD.w * AUDIO_CARD.scale;
+  c.height = AUDIO_CARD.h * AUDIO_CARD.scale;
+  const g = c.getContext('2d');
+  g.scale(AUDIO_CARD.scale, AUDIO_CARD.scale);
+  drawAudioCover(g, { name, secs, peaks, font: '"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif' });
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  c.width = 0; c.height = 0;
+  return registerBlob(new File([blob], name, { type: 'image/png' }), name);
+}
+
+/* The same file added again, or copied out and pasted back, is stored once. */
+async function storedAudioLike(bytes) {
+  for (const doc of documents.values()) {
+    if (isAudioMime(doc.type) && doc.blob.size === bytes.byteLength && sameBytes(await doc.blob.arrayBuffer(), bytes)) return doc;
+  }
+  return null;
+}
+
+/* `shot`: { gid, shotId } to attach to; otherwise the shot under `pos`, or a
+   card on the board. `after`: items this drop has already placed. */
+function addAudio(files, pos, { after = [], shot = null } = {}) {
+  return docImportQueue.run(() => addAudioImpl([...files], pos, after, shot));
+}
+
+async function addAudioImpl(files, pos, after, shot) {
+  const seq = boardOpenPersistSeq;
+  const gone = () => onLanding || seq !== boardOpenPersistSeq;
+  const target = shot || audioShotAt(pos);
+  const problems = [];
+  const sounds = [];
+  let silent = '';
+  for (const file of files) {
+    const name = audioFileName(file.name, file.type);
+    const problem = audioSizeProblem(file.size, name);
+    if (problem) { problems.push(problem); continue; }
+    if (await storageShortfall(file.size)) { problems.push(`Not enough local storage for ${name}`); continue; }
+    toast(`Adding ${name}…`, { sticky: true });
+    let bytes;
+    try { bytes = await file.arrayBuffer(); } catch { problems.push(`${name} could not be read`); continue; }
+    let doc = await storedAudioLike(bytes);
+    const known = !!doc;
+    // Copied, because a Blob made from the File goes bad if the original moves.
+    if (!doc) doc = { id: uid(), blob: new Blob([bytes], { type: audioMimeOf(file) }), type: audioMimeOf(file), name };
+    const probe = await probeAudio(doc.blob);
+    if (!probe.ok && !hasAudioHeader(bytes)) { problems.push(audioBrokenMessage(name)); continue; }
+    if (!probe.ok) silent = name;
+    let { secs } = probe;
+    let peaks = evenPeaks();
+    if (!target && probe.ok && shouldDrawWave(file.size, secs)) {
+      const wave = await audioPeaks(bytes);
+      peaks = wave.peaks;
+      secs ||= wave.secs;
+    }
+    // Another board may have opened meanwhile; this file was not dropped on it.
+    if (gone()) { hideToast(); return []; }
+    if (!known) {
+      documents.set(doc.id, doc);
+      if (db) await dbPut('blobs', doc.id, doc.blob);
+    }
+    sounds.push({ id: doc.id, name, secs, peaks, known });
+  }
+  let added = [];
+  if (sounds.length) {
+    const g = target && byId(target.gid);
+    if (isStoryboard(g)) problems.push(...attachSounds(g, target.shotId, sounds));
+    else added = await addAudioCards(sounds, pos, after, gone);
+    if (gone()) { hideToast(); return []; }
+    // What a full shot turned away is not kept.
+    const used = audioRefsOf(state.items);
+    for (const s of sounds) {
+      if (s.known || used.has(s.id)) continue;
+      documents.delete(s.id);
+      await dbDel('blobs', s.id);
+    }
+  }
+  const more = problems.length > 1 ? ` (and ${problems.length - 1} more)` : '';
+  if (problems.length) toast(problems[0] + more, { duration: 7000 });
+  else if (silent) toast(audioUnsupportedMessage(silent), { duration: 6000 });
+  else if (added.length) toast(added.length === 1 ? `Added ${added[0].name}` : `Added ${added.length} audio files`);
+  else if (!sounds.length) hideToast();
+  return added;
+}
+
+async function addAudioCards(sounds, pos, after, gone) {
+  const covers = [];
+  for (const s of sounds) {
+    const twin = state.items.find(it => isAudioCard(it) && it.audioId === s.id && it.name === s.name && images.has(it.imgId));
+    covers.push(twin?.imgId || await bakeAudioCover(s.name, s.secs, s.peaks));
+  }
+  if (gone()) return [];
+  const k = 1 / state.view.s;
+  const w = AUDIO_CARD.w * k, h = AUDIO_CARD.h * k, step = h + 14 * k;
+  const total = { w, h: h + step * (sounds.length - 1) };
+  const [cx, cy] = pos || toBoard(...boardCenter());
+  const at = after.length ? snipRowPosition(bboxOf(after), total) : { x: cx - w / 2, y: cy - total.h / 2 };
+  pushUndo();
+  const added = sounds.map((s, i) => normalizeItem({
+    id: uid(), imgId: covers[i], x: at.x, y: at.y + step * i, w, h, name: s.name, audioId: s.id, audioSecs: s.secs,
+  }));
+  state.items.push(...added);
+  invalidateWorkspaceBBox();
+  state.sel = new Set(added.map(it => it.id));
+  resetSelectionOrder(added.map(it => it.id));
+  updateSelBar(); scheduleSave(); invalidate(); updateEmpty();
+  return added;
+}
+
+/* ---------- on a shot ---------- */
+
+/** The shot a sound dropped at a board point goes to, or null for the open board. */
+function audioShotAt(pos) {
+  if (!pos) return null;
+  const g = groupItems().filter(isStoryboard).reverse().find(b => !b.locked && pointInBoardRect(pos[0], pos[1], b));
+  return g ? { gid: g.id, shotId: storyboardShotNear(g, pos[0], pos[1])?.id || null } : null;
+}
+
+function storyboardShotNear(g, bx, by) {
+  const k = g.storyboard.scale;
+  return nearestShot(storyboardLayoutOf(g), (bx - g.x) / k, (by - g.y) / k);
+}
+
+/* Which clips a shot can still take, and why not the others. */
+function clipsThatFit(shot, clips) {
+  const have = new Set((shot?.audio || []).map(c => c.id));
+  const fresh = [...new Map(clips.filter(c => !have.has(c.id)).map(c => [c.id, { id: c.id, name: c.name, secs: c.secs }])).values()];
+  const room = SHOT_CLIPS_MAX - have.size;
+  return { fit: fresh.slice(0, room), problem: fresh.length > room ? SHOT_FULL_MESSAGE : fresh.length ? '' : 'That audio is already on this shot' };
+}
+
+const shotOf = (g, shotId) => g.storyboard.shots.find(s => s.id === shotId) || null;
+
+/* The caller has taken the undo step. Returns the shot the clips went to. */
+function putClipsOnShot(g, shotId, fit) {
+  let shot = shotOf(g, shotId);
+  if (!shot) { shot = createShot(uid()); g.storyboard.shots.push(shot); }
+  shot.audio = [...(shot.audio || []), ...fit];
+  return shot;
+}
+
+const attachedMessage = (g, shot, clips) =>
+  `Added ${clips.length === 1 ? clips[0].name : `${clips.length} audio files`} to shot ${g.storyboard.shots.indexOf(shot) + 1}`;
+
+/** Attaches in one undo step; returns what to complain about. */
+function attachSounds(g, shotId, sounds) {
+  const { fit, problem } = clipsThatFit(shotOf(g, shotId), sounds);
+  let shot = null;
+  if (fit.length && editStoryboard(g, () => { shot = putClipsOnShot(g, shotId, fit); })) {
+    openStoryboardShot(g, shot.id);
+    toast(attachedMessage(g, shot, fit));
+  }
+  return problem ? [problem] : [];
+}
+
+/* Audio cards let go over a storyboard. The move already took the undo step. */
+function dropAudioCardsOnShot(g, shotId, cards) {
+  const { fit, problem } = clipsThatFit(shotOf(g, shotId), cards.map(it => ({ id: it.audioId, name: it.name, secs: cleanSecs(it.audioSecs) })));
+  if (fit.length) {
+    const taken = new Set(fit.map(c => c.id));
+    const gone = new Set(cards.filter(it => taken.has(it.audioId)).map(it => it.id));
+    for (const it of cards) if (gone.has(it.id) && it.groupId) removeItemFromGroup(it);
+    const shot = putClipsOnShot(g, shotId, fit);
+    // A link goes with the card it was plugged into, as when a card is deleted.
+    state.items = state.items.filter(i => !gone.has(i.id) && !(isArrowItem(i) && (gone.has(i.fromId) || gone.has(i.toId))));
+    invalidateWorkspaceBBox();
+    layoutStoryboard(g);
+    demoteUnreferencedImages();
+    openStoryboardShot(g, shot.id);
+    toast(attachedMessage(g, shot, fit));
+  }
+  if (problem) toast(problem, { duration: 5000 });
+}
+
+function removeClip(g, shotId, clipId) {
+  editStoryboard(g, () => {
+    const shot = shotOf(g, shotId);
+    const rest = (shot?.audio || []).filter(c => c.id !== clipId);
+    if (rest.length) shot.audio = rest; else if (shot) delete shot.audio;
+  });
+}
+
+let audioPickShot = null;
+const audioPick = $('#audioPick');
+audioPick.accept = AUDIO_ACCEPT;
+$('#filePick').accept += `,${AUDIO_ACCEPT}`;
+audioPick.addEventListener('change', async () => {
+  const shot = audioPickShot;
+  audioPickShot = null;
+  const files = [...audioPick.files];
+  audioPick.value = '';
+  const sounds = files.filter(isAudioFile);
+  if (sounds.length) await addAudio(sounds, null, { shot });
+  else if (files.length) toast(`${files[0].name} is not an audio file`);
+});
+audioPick.addEventListener('cancel', () => { audioPickShot = null; });
+
+function pickAudioForShot(g, shotId) {
+  if (g.locked) { toast('Storyboard is locked'); return; }
+  audioPickShot = { gid: g.id, shotId };
+  audioPick.click();
+}
+
+/* The open shot's clips, inside its text box. Rebuilt only when something
+   changed, and the button in use keeps the focus. */
+const sbAudioEl = $('#sbeAudio');
+function renderShotAudio(g, shot) {
+  // By id: undo keeps these objects, but opening the board again makes new ones.
+  const gid = g.id;
+  const now = audioNow?.gid === gid && audioNow.shotId === shot.id ? audioNow.id : '';
+  const key = JSON.stringify([gid, shot.id, shot.audio || [], now, now ? audioEl.paused : 0]);
+  if (sbAudioEl.dataset.key === key) return;
+  sbAudioEl.dataset.key = key;
+  const focused = sbAudioEl.contains(document.activeElement) ? document.activeElement.dataset.act : null;
+  const button = (text, label, act, run) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.act = act;
+    b.setAttribute('aria-label', label);
+    b.textContent = text;
+    b.addEventListener('click', run);
+    return b;
+  };
+  const rows = (shot.audio || []).map((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'sbe-clip';
+    const name = document.createElement('span');
+    name.className = 'sbe-clip-name';
+    name.textContent = c.name;
+    name.title = c.name;
+    const time = document.createElement('span');
+    time.className = 'sbe-clip-time';
+    time.textContent = formatAudioTime(c.secs);
+    const playing = now === c.id && !audioEl.paused;
+    const play = button('', `${playing ? 'Pause' : 'Play'} ${c.name}`, `play${i}`, () => toggleAudio({ id: c.id, name: c.name, secs: c.secs, gid, shotId: shot.id }));
+    play.className = 'sbe-clip-play';
+    play.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${playing ? 'M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z' : 'M7 4 20 12 7 20z'}"/></svg>`;
+    row.append(play, name, time,
+      button('Copy', `Copy ${c.name}`, `copy${i}`, () => void copyAudioFile(c.id, c.name)),
+      button('Remove', `Remove ${c.name}`, `remove${i}`, () => removeClip(byId(gid), shot.id, c.id)));
+    return row;
+  });
+  if ((shot.audio || []).length < SHOT_CLIPS_MAX) {
+    const add = button('Add audio', 'Add audio to this shot', 'add', () => pickAudioForShot(byId(gid), shot.id));
+    add.className = 'sbe-clip-add';
+    rows.push(add);
+  }
+  sbAudioEl.replaceChildren(...rows);
+  if (focused) (sbAudioEl.querySelector(`[data-act="${focused}"]`) || sbAudioEl.querySelector('button'))?.focus({ preventScroll: true });
+}
+// These are buttons, not text: the box's own click and Tab handling, and the
+// board's keys (Space pans, Delete removes the shot), must not take them.
+sbAudioEl.addEventListener('pointerdown', e => e.stopPropagation());
+sbAudioEl.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' && !e.ctrlKey && !e.metaKey) e.stopPropagation();
+});
+
+/* ---------- playing ---------- */
+
+/* One element and one object URL for the whole window, made on first use.
+   `audioNow` is what it holds: a card ({ itemId }) or a clip ({ gid, shotId }). */
+const audioKeyOf = t => (t.itemId ? t.itemId : `${t.gid}/${t.shotId}/${t.id}`);
+const audioTargetOfCard = it => ({ id: it.audioId, name: it.name, secs: cleanSecs(it.audioSecs), itemId: it.id });
+const isAudioOn = () => !!audioNow && !audioEl.paused;
+
+function sharedAudioElement() {
+  if (audioEl) return audioEl;
+  audioEl = document.createElement('audio');
+  // The keyboard's media keys can pause it too, so the element is what counts.
+  for (const type of ['play', 'pause']) audioEl.addEventListener(type, syncAudioUi);
+  audioEl.addEventListener('ended', stopAudio);
+  return audioEl;
+}
+
+function toggleAudio(target) {
+  const key = audioKeyOf(target);
+  if (audioNow?.key === key) {
+    if (audioEl.paused) void audioEl.play().catch(() => {}); else audioEl.pause();
+    return;
+  }
+  stopAudio();
+  const doc = documents.get(target.id);
+  if (!doc) { toast(AUDIO_GONE, { duration: 5000 }); return; }
+  const el = sharedAudioElement();
+  const now = { ...target, key, url: URL.createObjectURL(doc.blob) };
+  audioNow = now;
+  el.src = now.url;
+  el.play().catch(err => {
+    if (audioNow !== now || err?.name === 'AbortError') return;
+    stopAudio();
+    toast(audioUnsupportedMessage(now.name), { duration: 5000 });
+  });
+}
+
+function stopAudio() {
+  const now = audioNow;
+  if (!now) return;
+  audioNow = null;
+  audioEl.pause();
+  audioEl.removeAttribute('src');
+  audioEl.load();
+  URL.revokeObjectURL(now.url);
+  syncAudioUi();
+}
+
+function syncAudioUi() {
+  const on = isAudioOn();
+  if (on && !audioTimer) { audioDrawn = -1; audioTimer = setInterval(repaintAudio, AUDIO_REPAINT_MS); }
+  else if (!on && audioTimer) { clearInterval(audioTimer); audioTimer = 0; }
+  syncAudioBar();
+  const g = activeStoryboard();
+  const shot = isStoryboard(g) ? shotOf(g, sbActive.shotId) : null;
+  if (shot) renderShotAudio(g, shot);
+  invalidate();
+}
+
+/** How far it has got, 0..1, or -1 when the length is unknown. */
+function audioFraction() {
+  const total = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : audioNow.secs;
+  return total > 0 ? Math.min(1, audioEl.currentTime / total) : -1;
+}
+
+/* The progress line's length in screen pixels, or 0 when it is out of sight. */
+function audioLineOnScreen() {
+  if (audioNow.itemId) {
+    const it = byId(audioNow.itemId);
+    return it && drawVisibleItemIds.has(it.id) ? it.w * (AUDIO_CARD.line.w / AUDIO_CARD.w) * state.view.s : 0;
+  }
+  const g = byId(audioNow.gid);
+  if (!g || !drawVisibleItemIds.has(g.id)) return 0;
+  const line = storyboardLayoutOf(g).clips.find(c => c.shot === audioNow.shotId && c.id === audioNow.id);
+  if (!line) return 0;
+  const k = g.storyboard.scale;
+  const [x1, y1] = toScreen(g.x + line.x * k, g.y + line.y * k);
+  const [x2, y2] = toScreen(g.x + (line.x + line.w) * k, g.y + (line.y + line.h) * k);
+  const { w, h } = boardSize();
+  return x2 > 0 && y2 > 0 && x1 < w && y1 < h ? x2 - x1 : 0;
+}
+
+/* Runs only while something plays, and redraws the board only when the line
+   would move by half a pixel: a three-minute song needs about four a second. */
+function repaintAudio() {
+  if (!audioNow || document.hidden || onLanding) return;
+  const at = Math.round(audioFraction() * audioLineOnScreen() * 2);
+  if (at <= 0 || at === audioDrawn) return;
+  audioDrawn = at;
+  invalidate();
+}
+
+/* Called on every change to the board while something plays: deleted, undone
+   or moved to another storyboard, it stops. */
+function stopAudioIfGone() {
+  const there = audioNow.itemId
+    ? byId(audioNow.itemId)?.audioId === audioNow.id
+    : isStoryboard(byId(audioNow.gid)) && (shotOf(byId(audioNow.gid), audioNow.shotId)?.audio || []).some(c => c.id === audioNow.id);
+  if (!there) stopAudio();
+}
+
+/* Over the card's picture, in the card's own place, turn and size. */
+function drawAudioCardState(c, it) {
+  c.save();
+  if (it.gray || state.boardGray) c.filter = 'grayscale(1)';
+  c.translate(it.x + it.w / 2, it.y + it.h / 2);
+  c.rotate(rotRad(it));
+  c.scale(it.w / AUDIO_CARD.w, it.h / AUDIO_CARD.h);
+  c.translate(-AUDIO_CARD.w / 2, -AUDIO_CARD.h / 2);
+  drawAudioProgress(c, !audioEl.paused, audioFraction());
+  c.restore();
+}
+
+const clipInUse = g => (audioNow?.gid === g.id ? { shot: audioNow.shotId, id: audioNow.id, on: !audioEl.paused, fraction: audioFraction() } : null);
+
+function onAudioCardPlay(it, sx, sy) {
+  const [lx, ly] = boardToItemLocal(it, ...toBoard(sx, sy));
+  return onCardPlay(lx / it.w, ly / it.h);
+}
+
+/* A double click on a play symbol is one press, not play, pause, play. */
+let audioPress = { key: '', at: 0 };
+function pressAudio(target) {
+  const key = audioKeyOf(target);
+  const now = performance.now();
+  if (audioPress.key === key && now - audioPress.at < 350) return;
+  audioPress = { key, at: now };
+  toggleAudio(target);
+}
+
+/* A click that is not a drag: on a card's or a line's play symbol it plays. */
+function pressAudioAt(it, sx, sy) {
+  if (isAudioCard(it)) {
+    if (!onAudioCardPlay(it, sx, sy)) return false;
+    pressAudio(audioTargetOfCard(it));
+    return true;
+  }
+  if (!isStoryboard(it)) return false;
+  const hit = storyboardHitAt(it, ...toBoard(sx, sy));
+  const clip = hit.zone === 'play' ? shotOf(it, hit.id)?.audio?.find(c => c.id === hit.clip) : null;
+  if (!clip) return false;
+  pressAudio({ ...clip, gid: it.id, shotId: hit.id });
+  return true;
+}
+
+/* ---------- the selected card ---------- */
+
+function selectedAudioCard() {
+  const it = singleSelectedItem();
+  return isAudioCard(it) ? it : null;
+}
+
+function syncAudioBar() {
+  const it = selectedAudioCard();
+  $('#selbar').classList.toggle('audio-sel', !!it);
+  if (!it) return;
+  const on = isAudioOn() && audioNow.itemId === it.id;
+  const b = $('#sAudioPlay');
+  b.classList.toggle('playing', on);
+  b.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  b.querySelector('span').textContent = on ? 'Pause' : 'Play';
+}
+$('#sAudioPlay').addEventListener('click', () => { const it = selectedAudioCard(); if (it) toggleAudio(audioTargetOfCard(it)); });
+$('#sAudioCopy').addEventListener('click', () => { const it = selectedAudioCard(); if (it) void copyAudioFile(it.audioId, it.name); });
+
+/* ---------- copying out ---------- */
+
+/** Puts the stored file itself on the clipboard. */
+async function copyAudioFile(id, wantedName) {
+  const doc = documents.get(id);
+  if (!doc) { toast(AUDIO_GONE, { duration: 5000 }); return false; }
+  if (!window.RefBoardAPI?.copyFileToClipboard) { toast('Copying audio needs the RefBoard desktop app'); return false; }
+  const name = audioFileName(wantedName || doc.name, doc.type);
+  const op = copyOps.begin();
+  const result = await clipboardWrites.enqueue(op, copyOps.isCurrent.bind(copyOps), async () => {
+    const r = await window.RefBoardAPI.copyFileToClipboard(name, await doc.blob.arrayBuffer());
+    if (!r?.copied) throw new Error('clipboard refused the file');
+  });
+  if (!copyOps.isCurrent(op)) return false;
+  if (result.ok) localItemClipboard = null;
+  toast(result.ok ? `Copied ${name}. Press Ctrl+V where you want it.` : 'Could not copy the audio. Try again.');
+  return result.ok;
+}
+
+function saveAudioFile(id, name) {
+  const doc = documents.get(id);
+  if (!doc) { toast(AUDIO_GONE, { duration: 5000 }); return; }
+  downloadBlob(doc.blob, audioFileName(name || doc.name, doc.type));
+}
+
+/* Sounds that travel with a copied selection, for pasting into another board. */
+async function captureItemClipboardAudio(items) {
+  const docs = [...audioRefsOf(items).keys()].map(id => documents.get(id)).filter(Boolean);
+  if (docs.reduce((sum, d) => sum + d.blob.size, 0) > CLIPBOARD_AUDIO_BYTES) return {};
+  const out = {};
+  for (const d of docs) out[d.id] = { type: d.type, name: d.name, data: await blobToBase64(d.blob) };
+  return out;
+}
+
+/* Gives pasted cards and shots sounds of this board: the ones it has, new
+   copies of the ones that came along, and none where neither exists. */
+const pastedAudio = new Map();   // id on the board it came from -> id here
+function adoptClipboardAudio(defs, carried) {
+  const ids = new Map();
+  let missing = 0;
+  for (const id of audioRefsOf(defs).keys()) {
+    let here = documents.has(id) ? id : pastedAudio.get(id);
+    if (!documents.has(here)) {
+      here = null;
+      const src = carried?.[id];
+      if (typeof src?.data === 'string' && isAudioMime(src.type)) {
+        const doc = { id: uid(), blob: new Blob([base64ToBytes(src.data)], { type: src.type }), type: src.type, name: audioFileName(src.name, src.type) };
+        documents.set(doc.id, doc);
+        if (db) void dbPut('blobs', doc.id, doc.blob);
+        pastedAudio.set(id, doc.id);
+        here = doc.id;
+      } else missing++;
+    }
+    ids.set(id, here);
+  }
+  if (!ids.size) return defs;
+  if (missing) setTimeout(() => toast('Pasted without its audio. Add the files to this board to play them here.', { duration: 5000 }), 0);
+  return defs.map(def => {
+    if (isAudioCard(def)) return { ...def, audioId: ids.get(def.audioId) || undefined };
+    if (!def.storyboard) return def;
+    const shots = (def.storyboard.shots || []).map(s => (s.audio
+      ? { ...s, audio: s.audio.filter(c => ids.get(c.id)).map(c => ({ ...c, id: ids.get(c.id) })) } : s));
+    return { ...def, storyboard: { ...def.storyboard, shots } };
+  });
+}
+
+window.addEventListener('pagehide', stopAudio);
+
 /* ================= drag & drop ================= */
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', async e => {
@@ -13343,7 +13985,10 @@ window.addEventListener('drop', async e => {
   const pos = clientToBoard(e.clientX, e.clientY);
   const docText = parseDocText(e.dataTransfer.getData(DOC_TEXT_MIME));
   if (docText) { addDocTextNote(docText, pos); return; }
-  if (e.dataTransfer.files?.length) { await addFiles(e.dataTransfer.files, pos); return; }
+  if (e.dataTransfer.files?.length) {
+    await addFiles(e.dataTransfer.files, pos, { shot: sbActive && e.target.closest?.('#sbEditor') ? { ...sbActive } : null });
+    return;
+  }
   const html = e.dataTransfer.getData('text/html');
   const m = html && html.match(/<img[^>]+src="([^"]+)"/i);
   const url = (m && htmlDecode(m[1])) || e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text');
@@ -15956,6 +16601,7 @@ function alignSelectionRows(align) {
 }
 
 const selectedImages = () => selectedItems().filter(isImageItem);
+const selectedPictures = () => selectedItems().filter(isPictureItem);
 
 function resizeImagePreserveCenter(it, nw, nh) {
   const minW = RESIZE_MIN_BOARD;
@@ -16169,7 +16815,7 @@ function rotateSelection(deg) {
 }
 
 function flipSelection(axis) {
-  const items = selectedItems().filter(isImageItem);
+  const items = selectedPictures();
   if (!items.length) { toast('Select an image first'); return; }
   pushUndo();
   for (const it of items) it[axis === 'x' ? 'flipX' : 'flipY'] = !it[axis === 'x' ? 'flipX' : 'flipY'];
@@ -16409,6 +17055,7 @@ async function transitionToBoard(opts = {}) {
 
 async function transitionToLanding() {
   closeDocReader();
+  stopAudio();
   closeCompare();
   closePaletteGuide();
   closeStoryboardShot();
@@ -16474,7 +17121,7 @@ function downloadBlob(blob, name) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);   // a save dialog may still be open
 }
 
 const EXT = {
@@ -16612,7 +17259,7 @@ function rebuildExportImageOrder() {
     selectedItems: exportSelectionItems,
     preferredIds: exportSelectionPreferredIds,
     order: $('#expImgOrder').value || 'selection',
-    isImage: isImageItem,
+    isImage: isPictureItem,
     isGroup: isGroupItem,
     childrenOfGroup,
     getBounds: boundsOf,
@@ -16631,7 +17278,7 @@ function selectedExportImages() {
     selectedItems: selectedItems(),
     preferredIds: orderedSelectedIds(),
     order: 'selection',
-    isImage: isImageItem,
+    isImage: isPictureItem,
     isGroup: isGroupItem,
     childrenOfGroup,
     getBounds: boundsOf,
@@ -16657,7 +17304,7 @@ async function openExportDialog(tab) {
     exportSelectionItems = selectedItems();
     exportSelectionPreferredIds = orderedSelectedIds();
   } else {
-    exportSelectionItems = state.items.filter(isImageItem);
+    exportSelectionItems = state.items.filter(isPictureItem);
     exportSelectionPreferredIds = sortItemsForExport(exportSelectionItems, 'visual', boundsOf).map(it => it.id);
   }
   $('#expImgOrder').value = 'selection';
@@ -18892,7 +19539,7 @@ function decorateNewBadge(el) {
 // Right-click menu items are built on every open, so their badges live here,
 // by label: badge for the control itself, badgeIn or badgeTrail for a dot.
 const MENU_ITEM_BADGES = {
-  'Add images or documents': { badge: 'documents' },
+  'Add images, documents or audio': { badge: 'documents' },
   'Remove object…': { badge: 'remove-object' },
   'Arrange': { badgeTrail: 'line-up-rows' },
   'Line up rows: left': { badge: 'line-up-rows' },
@@ -19506,13 +20153,19 @@ async function applyBoardPayload(j, meta = {}, imageLoader = null, imageBatchLoa
       recs.push(rec);
     }
 
+    const wantedAudio = audioRefsOf(j.items);
     const ingestLoaded = (rec, loaded) => {
       const imgId = rec.id;
       const blob = boardImageBytesToBlob(loaded, rec);
       // Legacy boards embedded animatics audio/video records alongside the
       // images. The timeline is gone, so skip them rather than decoding a
-      // video blob as a board image.
-      if (/^(audio|video)\//.test(String(rec.type || blob.type))) return;
+      // video blob as a board image. A sound some card or shot names is ours.
+      if (/^(audio|video)\//.test(String(rec.type || blob.type))) {
+        if (wantedAudio.has(imgId) && isAudioMime(rec.type || blob.type)) {
+          nextDocuments.set(imgId, { id: imgId, blob, type: rec.type || blob.type, name: audioFileName(rec.name, rec.type) });
+        }
+        return;
+      }
       if (isDocumentMime(rec.type || blob.type)) {
         nextDocuments.set(imgId, { id: imgId, blob, type: rec.type || blob.type, name: rec.name || 'Document' });
         return;
@@ -20847,6 +21500,7 @@ function draw() {
     if (!isNoteItem(it) && !isAnnotationItem(it) && !isGroupItem(it)) {
       ctx.globalAlpha = dimmed(it);
       drawBoardItem(ctx, it);
+      if (audioNow?.itemId === it.id) drawAudioCardState(ctx, it);
     }
   }
   for (const it of drawVisibleItems) {
@@ -22209,7 +22863,7 @@ canvas.addEventListener('pointerdown', async e => {
         movingIds: moveIds,
         movingItems: [...moveIds].map(byId).filter(Boolean),
       };
-    }
+    } else if (!e.shiftKey) pressAudioAt(it, sx, sy);   // locked things do not move, but they play
   } else {
     const orderBase = e.shiftKey ? orderedSelectedIds() : [];
     // A blank click can also follow deletion of the last selected swatch.
@@ -22473,8 +23127,12 @@ window.addEventListener('pointerup', e => {
     if (dropTargetGroupId) {
       const g = byId(dropTargetGroupId);
       if (isStoryboard(g)) {
-        const pictures = storyboardMovers([...movingIds].map(id => byId(id)).filter(Boolean), movingIds);
-        placePicturesOnStoryboard(g, pictures, ...toBoard(mouse.x, mouse.y));
+        const moved = [...movingIds].map(id => byId(id)).filter(Boolean);
+        const sounds = audioMovers(moved, movingIds);
+        // Found first: pictures dropped along with it can move the shots.
+        const shot = sounds.length ? storyboardShotNear(g, ...toBoard(mouse.x, mouse.y)) : null;
+        placePicturesOnStoryboard(g, storyboardMovers(moved, movingIds), ...toBoard(mouse.x, mouse.y));
+        if (sounds.length) dropAudioCardsOnShot(g, shot?.id || null, sounds);
         updateSelBar();
       } else if (g) {
         for (const id of movingIds) {
@@ -22501,6 +23159,7 @@ window.addEventListener('pointerup', e => {
     invalidate();
   } else if (mode.type === 'move' && !mode.pushed && !e.shiftKey) {
     const hit = byId(mode.hit);
+    const played = pressAudioAt(hit, ...clientToCanvas(e.clientX, e.clientY));
     if (state.sel.size > 1) {
       // Plain click on one of several selected items: select just that one.
       state.sel = new Set([mode.hit]);
@@ -22508,7 +23167,7 @@ window.addEventListener('pointerup', e => {
       updateSelBar();
       invalidate();
     } else if (isStoryboard(hit)) {
-      clickStoryboard(hit, ...clientToCanvas(e.clientX, e.clientY));
+      if (!played) clickStoryboard(hit, ...clientToCanvas(e.clientX, e.clientY));
     } else if (isNoteItem(hit)) {
       // A clean click (no drag) selects the note and shows the format bar
       // (bold/italic/underline/font/color/opacity/alignment) — no caret, no
@@ -22658,6 +23317,7 @@ function updateCursor(sx, sy) {
     if (it && isAnnotationItem(it)) { canvas.style.cursor = 'default'; return; }
     const board = storyboardAtItem(it);
     if (board) { canvas.style.cursor = storyboardCursor(board, it, sx, sy); return; }
+    if (isAudioCard(it) && onAudioCardPlay(it, sx, sy)) { canvas.style.cursor = 'pointer'; return; }
     // Skip only for the note that's truly caret-live — its checkboxes/links
     // are inert while typing, and a toolbar-only selected note (or any other
     // note) should still show these hints.
@@ -22738,7 +23398,8 @@ canvas.addEventListener('dblclick', e => {
   if (it && isAnnotationItem(it)) return;
   const board = storyboardAtItem(it);
   if (board) { doubleClickStoryboard(board, it, sx, sy); return; }
-  if (it && isDocCard(it)) void openDocReader(it);
+  if (isAudioCard(it)) { if (!onAudioCardPlay(it, sx, sy)) toggleAudio(audioTargetOfCard(it)); }
+  else if (it && isDocCard(it)) void openDocReader(it);
   else if (it && isImageItem(it)) enterCropMode(it);
   else if (it && isNoteItem(it)) startNoteEdit(it, e.clientX, e.clientY);
   else if (it && isGroupItem(it)) {
@@ -22835,12 +23496,15 @@ function showMenu(x, y, hitItem) {
     if (selBoard) entries.push(...storyboardMenuEntries(selBoard, x, y));
     entries.push({ cat: selBoard ? 'Storyboard' : 'Selection' });
     const only = sel === 1 ? selItems[0] : null;
+    const sound = isAudioCard(only) ? only : null;
+    if (sound) entries.push({ l: isAudioOn() && audioNow.itemId === sound.id ? 'Pause' : 'Play', f: () => toggleAudio(audioTargetOfCard(sound)) });
     if (only && isDocCard(only)) entries.push({ l: 'Open document', f: () => void openDocReader(only) });
     else if (only?.clipDocId && documents.has(only.clipDocId)) {
       entries.push({ l: 'Show in document', f: () => void openDocById(only.clipDocId, only.clipAt) });
     }
     entries.push(
       { l: copyMenuLabel(selItems), k: 'Ctrl+C', f: copySelection },
+      ...(sound ? [{ l: 'Save audio as…', f: () => saveAudioFile(sound.audioId, sound.name) }] : []),
       { l: selBoard && sbActive ? 'Duplicate shot' : 'Duplicate', k: 'Ctrl+D', f: duplicateSelection },
     );
     if (selBoard) {
@@ -22863,7 +23527,7 @@ function showMenu(x, y, hitItem) {
         { l: 'Pack group', f: () => packGroup(selGroup) },
       );
     }
-    if (!selBoard) entries.push(
+    if (!selBoard && !selItems.every(isAudioCard)) entries.push(
       { l: sel > 1 ? 'Export images' : 'Export image', k: 'Ctrl+E', f: () => openExportDialog('images') },
     );
     if (!selBoard && selectedTaggableItems().length) {
@@ -22877,7 +23541,7 @@ function showMenu(x, y, hitItem) {
         f: visible ? closePaletteGuide : () => showPaletteGuide(paletteSource),
       });
     }
-    if (sel === 1 && isImageItem(selItems[0])) {
+    if (sel === 1 && isPictureItem(selItems[0])) {
       entries.push({ l: paletteSource ? 'Extract palette again' : 'Extract palette', f: () => void extractPaletteFromItem(selItems[0]) });
       entries.push({ l: 'Remove object…', f: () => void startFill(selItems[0]) });
     }
@@ -22902,7 +23566,7 @@ function showMenu(x, y, hitItem) {
     { cat: 'Board' },
     { l: 'Paste', k: 'Ctrl+V', f: () => menuPaste(pos) },
     { l: 'Add text note', k: 'Shift+T', f: () => createNote(pos) },
-    { l: 'Add images or documents', k: '', f: () => filePick.click() },
+    { l: 'Add images, documents or audio', k: '', f: () => filePick.click() },
     { l: 'Blank canvas', sub: 'blankcanvas' },
     { l: 'Empty storyboard', f: () => addEmptyStoryboard(pos) },
     { l: 'Pack all', k: 'P', f: arrangeAll },
@@ -24641,7 +25305,8 @@ function updateSelBar() {
   if (n > 1) syncLineUpButtons();
   bar.classList.toggle('has-images', n > 0 && selectionHasDragOutImages());
   bar.classList.toggle('has-taggable', n > 0 && selectedTaggableItems().length > 0);
-  bar.classList.toggle('one-image', n === 1 && selectedImages().length === 1);
+  bar.classList.toggle('one-image', n === 1 && selectedPictures().length === 1);
+  syncAudioBar();
   if (bar.classList.contains('one-image')) syncPaletteButton();
   bar.classList.toggle('two-images', compareEligible());
   // The fill tool works on one image; selecting anything else leaves it.
@@ -26716,7 +27381,7 @@ const searchEscape = str => String(str ?? '')
 function searchableText(it) {
   if (isNoteItem(it)) return stripNoteMarkdown(String(it.text || '').replace(/\n/g, ' ')).trim();
   if (isStoryboard(it)) {
-    return [it.name, ...it.storyboard.shots.flatMap(s => [s.camera, s.action, s.talk])]
+    return [it.name, ...it.storyboard.shots.flatMap(s => [s.camera, s.action, s.talk, ...(s.audio || []).map(c => c.name)])]
       .map(t => String(t || '').replace(/\n/g, ' ').trim()).filter(Boolean).join('  ');
   }
   if (isGroupItem(it)) return String(it.name || '').trim();
@@ -26737,6 +27402,7 @@ function searchKindLabel(it) {
   if (isGroupItem(it)) return 'group';
   if (isArrowItem(it)) return 'arrow';
   if (isInkItem(it)) return 'ink';
+  if (isAudioCard(it)) return 'audio';
   return 'image';
 }
 
@@ -26898,10 +27564,14 @@ window.RefBoard = {
       active: sbActive?.gid === g.id ? sbActive.shotId : null, title: at(lay.title),
       shots: g.storyboard.shots.map((s, i) => {
         const it = storyboardPicture(g, s.id);
-        return { ...s, pic: at(lay.shots[i].pic), cap: at(lay.shots[i].cap), itemId: it?.id || null, imgId: it?.imgId || null, crop: it ? { ...it.crop } : null };
+        return { ...s, pic: at(lay.shots[i].pic), cap: at(lay.shots[i].cap), clips: lay.clips.filter(c => c.shot === s.id).map(c => ({ ...at(c), id: c.id, icon: at({ ...c.icon, w: c.icon.size, h: c.icon.size }) })), itemId: it?.id || null, imgId: it?.imgId || null, crop: it ? { ...it.crop } : null };
       }),
     };
   }),
+  // Audio hooks: the element itself, so a smoke can mute it.
+  get audioElForTest() { return sharedAudioElement(); },
+  audioStateForTest: () => audioNow && { ...audioNow, paused: audioEl.paused, time: audioEl.currentTime, timer: !!audioTimer },
+  copyAudioFile,
   // Document hooks.
   addFiles,
   documents,

@@ -73,7 +73,7 @@ export function unsupportedFilesMessage(files) {
   if (exts.includes('refboard')) return 'To open a board, press Ctrl+O';
   if (exts.includes('doc')) return 'Old Word files (.doc) need saving as .docx first';
   const what = names.length === 1 && exts[0] ? `.${exts[0]} files` : names.length === 1 ? 'that' : 'those files';
-  return `RefBoard can't open ${what}. Drop images, PDFs, Word (.docx) or text files.`;
+  return `RefBoard can't open ${what}. Drop images, PDFs, Word (.docx), text or audio files.`;
 }
 
 /** Text file bytes to text: BOMs first, then UTF-8, then the old Windows page. */

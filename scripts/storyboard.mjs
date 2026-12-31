@@ -3,7 +3,7 @@
  *
  * A storyboard is a group item with a `storyboard` record:
  *
- *   { tpl: 'wide' | 'vertical' | 'list', scale, shots: [{ id, camera, sec, action, talk }], ratio? }
+ *   { tpl: 'wide' | 'vertical' | 'list', scale, shots: [{ id, camera, sec, action, talk, audio? }], ratio? }
  *
  * `ratio` is the pictures' shape as text ("21:9"), and is there only when it is
  * not the template's own (16:9, or 9:16 for vertical).
@@ -24,6 +24,8 @@
  * canvas here: text is measured through the `measure(text, font)` handed in.
  */
 
+import { cleanClips, clipLabel, drawPlayMark, formatAudioTime, shortenName } from './audio-clips.mjs';
+
 export const SB_TEMPLATES = ['wide', 'vertical', 'list'];
 export const SB_W = 1180;
 export const SB_RADIUS = 12;
@@ -38,6 +40,7 @@ const HEAD_H = 28, HEAD_GAP = 12;
 const CAP_X = 12, CAP_TOP = 9, CAP_BOTTOM = 10;
 const LINE = 19;
 const TALK_INDENT = 23;
+const CLIP_H = 21;
 
 /* The shapes offered by name; any other from 1:4 to 4:1 can be typed. */
 export const SB_RATIOS = ['16:9', '21:9', '2.39:1', '4:3', '1:1', '4:5', '9:16'];
@@ -63,12 +66,14 @@ export function cleanSeconds(v) {
 }
 
 export function createShot(id, fields = {}) {
+  const audio = cleanClips(fields.audio);
   return {
     id: String(id),
     camera: cleanText(fields.camera),
     sec: cleanSeconds(fields.sec),
     action: cleanText(fields.action),
     talk: cleanText(fields.talk),
+    ...(audio.length ? { audio } : {}),
   };
 }
 
@@ -182,6 +187,7 @@ export function shotListText(title, shots) {
     const lines = [head.join(' ')];
     if (s.action.trim()) lines.push(s.action.trim());
     if (s.talk.trim()) lines.push(`Dialogue: "${s.talk.trim()}"`);
+    for (const c of s.audio || []) lines.push(`Audio: ${clipLabel(c)}`);
     blocks.push(lines.join('\n'));
   });
   return blocks.join('\n\n');
@@ -220,6 +226,7 @@ export function wrapText(text, maxW, font, measure) {
 /**
  * storyboardLayout(sb, { title, measure }) -> {
  *   w, h, tpl, cols, gap, title: rect, texts: [line], rules: [rect], talkIcons: [{shot,x,y,size}],
+ *   clips: [{ shot, id, x, y, w, h, icon: {x,y,size} }],
  *   shots: [{ id, index, x, y, w, h, pic: rect, cap: rect, cells }]
  * }
  * A line is { text, x, y, w, lh, size, weight, tone, align, shot?, hint? };
@@ -230,6 +237,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
   const texts = [];
   const rules = [];
   const talkIcons = [];
+  const clips = [];
   const shots = [];
   const innerW = SB_W - PAD_X * 2;
   const { aspect, cols: across, gap, colW, narrow } = storyboardShape(sb);
@@ -258,6 +266,19 @@ export function storyboardLayout(sb, { title = '', measure }) {
     });
     return lines.length * LINE;
   };
+  /* One line per audio clip: play symbol, name, length. */
+  const putClips = (shot, x, top, w) => {
+    (shot.audio || []).forEach((c, i) => {
+      const y = top + i * CLIP_H;
+      const time = formatAudioTime(c.secs);
+      const timeW = time ? measure(time, sbFont(12.5)) + 10 : 0;
+      const line = { y: y + 1, lh: LINE, size: 12.5, weight: 400, shot: shot.id, field: 'audio' };
+      clips.push({ shot: shot.id, id: c.id, x, y, w, h: CLIP_H, icon: { x, y: y + 3, size: 15 } });
+      texts.push({ ...line, text: shortenName(c.name, w - TALK_INDENT - timeW, t => measure(t, sbFont(12.5))), x: x + TALK_INDENT, w: w - TALK_INDENT - timeW, tone: 'act', align: 'left' });
+      if (time) texts.push({ ...line, text: time, x: x + w, w: timeW, tone: 'mut', align: 'right' });
+    });
+    return (shot.audio || []).length * CLIP_H;
+  };
   const wrap = (text, w, size = 13) => (String(text || '').trim() ? wrapText(text, w, sbFont(size), measure) : []);
 
   if (sb.tpl === 'list') {
@@ -276,6 +297,10 @@ export function storyboardLayout(sb, { title = '', measure }) {
     // A square or tall picture is narrowed, so that it does not make huge rows.
     const picH = Math.min(cols.pic.w / aspect, cols.pic.w);
     const picW = aspect < 1 ? picH * aspect : cols.pic.w;
+    const putTalk = (s, col, top) => {
+      const h = put(s.id, 'talk', wrap(s.talk, col.w), col.x, top, col.w);
+      return h + putClips(s, col.x, top + h + (h && s.audio ? 5 : 0), col.w) + (h && s.audio ? 5 : 0);
+    };
     sb.shots.forEach((s, index) => {
       rules.push({ x: PAD_X, y, w: innerW, h: 1 });
       const top = y + 8;
@@ -283,7 +308,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
       const hs = [
         picH,
         put(s.id, 'action', wrap(s.action, cols.action.w), cols.action.x, top, cols.action.w, { tone: 'act' }),
-        put(s.id, 'talk', wrap(s.talk, cols.talk.w), cols.talk.x, top, cols.talk.w),
+        putTalk(s, cols.talk, top),
         put(s.id, 'camera', wrap(s.camera, cols.camera.w), cols.camera.x, top, cols.camera.w, { tone: 'mut' }),
         put(s.id, 'sec', s.sec ? [s.sec] : [], cols.sec.x, top, cols.sec.w, { tone: 'act', align: 'right' }),
       ];
@@ -298,7 +323,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
       });
       y += h;
     });
-    return { w: SB_W, h: y + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, shots, tpl: sb.tpl, cols: across, gap };
+    return { w: SB_W, h: y + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, clips, shots, tpl: sb.tpl, cols: across, gap };
   }
 
   const picH = colW / aspect;
@@ -333,6 +358,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
       talkIcons.push({ shot: s.id, x: tx, y: cy + 2.5, size: 15 });
       cy += put(s.id, 'talk', talk, tx + TALK_INDENT, cy, tw - TALK_INDENT);
     }
+    if (s.audio) { cy += 7; cy += putClips(s, tx, cy, tw); }
     const h = cy + CAP_BOTTOM - y;
     rowH = Math.max(rowH, h);
     shots.push({
@@ -343,19 +369,22 @@ export function storyboardLayout(sb, { title = '', measure }) {
     });
   });
   if (!sb.shots.length) rowH = 60;
-  return { w: SB_W, h: y + rowH + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, shots, tpl: sb.tpl, cols: across, gap };
+  return { w: SB_W, h: y + rowH + PAD_BOTTOM, title: titleRect, texts, rules, talkIcons, clips, shots, tpl: sb.tpl, cols: across, gap };
 }
 
 /* ---------------- hit testing ---------------- */
 
 const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
-/** What a point in layout units is on: a picture, a caption (and its field), the title or the frame. */
+/** What a point in layout units is on: a picture, a clip's play symbol or the rest of its line,
+    a caption (and its field), the title or the frame. */
 export function storyboardHit(layout, x, y) {
   if (inside(layout.title, x, y)) return { zone: 'title' };
   for (const s of layout.shots) {
     if (inside(s.pic, x, y)) return { zone: 'pic', index: s.index, id: s.id };
     if (!inside(s, x, y)) continue;
+    const clip = layout.clips.find(c => c.shot === s.id && inside(c, x, y));
+    if (clip) return { zone: x <= clip.icon.x + clip.icon.size + 4 ? 'play' : 'clip', index: s.index, id: s.id, clip: clip.id };
     let field = 'action';
     if (s.cells) {
       for (const f of SB_FIELDS) if (x >= s.cells[f].x && x <= s.cells[f].x + s.cells[f].w) field = f;
@@ -372,6 +401,14 @@ export function storyboardHit(layout, x, y) {
     return { zone: 'caption', index: s.index, id: s.id, field };
   }
   return { zone: 'frame' };
+}
+
+/** The shot a sound dropped at a point belongs to: the one under it, or the closest. */
+export function nearestShot(layout, x, y) {
+  const away = r => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+  let best = null;
+  for (const s of layout.shots) if (!best || away(s) < away(best)) best = s;
+  return best;
 }
 
 /**
@@ -471,11 +508,11 @@ export const TALK_ICON = [['M', 4, 5], ['L', 20, 5], ['L', 20, 16], ['L', 11, 16
 /**
  * Draws a storyboard's frame, captions and empty slots into a canvas whose
  * units are layout units with the storyboard's corner at 0,0. Its pictures are
- * image items and are drawn by the board, on top of this. `openShot` is the shot
- * whose text is open in a box over the board: only its number is drawn, so no
- * words show twice.
+ * image items and are drawn by the board, on top of this. `playing` is the clip
+ * in use: { shot, id, on, fraction }. `openShot` is the shot whose text is open
+ * in a box over the board: only its number is drawn, so no words show twice.
  */
-export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => true, hints = false, openShot = null } = {}) {
+export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => true, hints = false, playing = null, openShot = null } = {}) {
   g.save();
   g.beginPath();
   g.roundRect(0.5, 0.5, layout.w - 1, layout.h - 1, SB_RADIUS);
@@ -515,6 +552,13 @@ export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => tru
     g.fillStyle = colors[t.tone];
     g.fillText(t.text, t.x, t.y + t.lh / 2 + t.size * 0.35);
   }
+  g.fillStyle = colors.icon;
+  for (const c of layout.clips) {
+    if (c.shot === openShot) continue;
+    const now = playing?.shot === c.shot && playing.id === c.id ? playing : null;
+    drawPlayMark(g, c.icon.x, c.icon.y, c.icon.size, !!now?.on);
+    if (now?.fraction >= 0) g.fillRect(c.x + TALK_INDENT, c.y + c.h - 1.5, (c.w - TALK_INDENT) * Math.min(1, now.fraction), 1.5);
+  }
   g.strokeStyle = colors.icon;
   g.lineWidth = 2;
   g.lineJoin = 'round';
@@ -545,6 +589,7 @@ export function storyboardViewerParts(layout, colors, scale, hasPicture = () => 
     slots: layout.shots.filter(s => !hasPicture(s.id)).map(s => [s.pic.x, s.pic.y, s.pic.w, s.pic.h].map(r2)),
     rules: layout.rules.map(r => [r.x, r.y, r.w, r.h].map(r2)),
     icons: layout.talkIcons.map(i => [i.x, i.y, i.size].map(r2)),
+    ...(layout.clips.length ? { clips: layout.clips.map(c => [c.icon.x, c.icon.y, c.icon.size].map(r2)) } : {}),
     texts: layout.texts.filter(t => !t.hint).map(t => ({
       s: t.text, x: r2(t.x), y: r2(t.y), lh: t.lh, size: t.size, weight: t.weight, c: colors[t.tone], ...(t.align === 'right' ? { right: 1 } : {}),
     })),
@@ -562,6 +607,7 @@ export function storyboardSheet(title, sb, imageOf) {
       const ref = imageOf(s);
       return {
         n: i + 1, camera: s.camera.trim(), sec: s.sec, action: s.action.trim(), talk: s.talk.trim(),
+        ...(s.audio ? { audio: s.audio.map(clipLabel) } : {}),
         ...(ref ? { img: ref.img, crop: ref.crop, ...(ref.fx ? { fx: 1 } : {}), ...(ref.fy ? { fy: 1 } : {}), ...(ref.gray ? { gray: 1 } : {}) } : {}),
       };
     }),

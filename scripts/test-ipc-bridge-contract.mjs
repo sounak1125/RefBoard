@@ -57,6 +57,13 @@ for (const channel of ['choose-folder', 'get-default-export-dir', 'write-export-
   assert.ok(invoked.has(channel), `preload must expose '${channel}' to the renderer`);
 }
 
+// Copying a file: the renderer hands over a name and bytes, never a path.
+assert.ok(invoked.has('clipboard-write-file') && handled.has('clipboard-write-file'), "'clipboard-write-file' must be bridged and handled");
+const copyFile = mainJs.slice(mainJs.indexOf("ipcMain.handle('clipboard-write-file'"), mainJs.indexOf("ipcMain.handle('save-board-file'"));
+assert.match(copyFile, /async \(event, \{ name, data \} = \{\}\)/);
+assert.match(copyFile, /clipboardFileName\(name\)/, 'the name is checked in the main process');
+assert.match(copyFile, /CLIPBOARD_MAX_BYTES/, 'and so is the size');
+
 // Snip to board: main.js delivers the crop to a board pane on 'snip-image'.
 assert.ok(listened.has('snip-image'), 'preload must listen for snip-image');
 assert.ok(emitted.has('snip-image'), 'main.js must send snip-image to the destination pane');
