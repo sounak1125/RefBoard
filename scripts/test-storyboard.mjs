@@ -261,6 +261,11 @@ for (const ratio of ['21:9', '2.39:1', '4:3', '1:1', '4:5', '1:4', '4:1']) {
   drawStoryboardLayout(g, lay, colors, { hasPicture: () => false, hints: true });
   assert.ok(drawn.includes('Drop an image') && drawn.includes('Add text'));
 
+  drawn.length = 0;
+  const told = storyboardLayout({ tpl: 'wide', scale: 1, shots: shotsOf(2, { action: 'Act', talk: 'Talk', sec: '4' }) }, { title: 'T', measure });
+  drawStoryboardLayout(g, told, colors, { hints: true, openShot: 's1' });
+  assert.deepEqual(drawn, ['T', '2 shots, 0:08', '1', '2', '4 s', 'Act', 'Talk'], 'the open shot shows its number only; the box over it has the words');
+
   const parts = storyboardViewerParts(lay, colors, 2, id => id === 's1');
   assert.equal(parts.slots.length, 1);
   assert.ok(!parts.texts.some(t => /Add text|Name this/.test(t.s)));
