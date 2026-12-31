@@ -136,7 +136,9 @@ async function waitFor(check, what, tries = 60) {
 }
 
 /* Launch 1: the first launch of this version settles the badges. */
-const fromOld = { lastSeenVersion: '2.1.6' };
+// NEW YEAR GIFT, 2.6.0 only: unopened, its box would come up over these controls.
+const newYearGift = { version: '2.6.0', state: 'opened' };
+const fromOld = { lastSeenVersion: '2.1.6', newYearGift };
 const first = await launch('first', fromOld);
 try {
   const expected = newBadgeRules.storeAfterLaunch(fromOld, changelog, version);
