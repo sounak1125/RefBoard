@@ -13,7 +13,8 @@
  *   8. a killed app recovers the sounds with the session.
  *
  * Silent: the app's one audio element is muted. The text that was on the
- * clipboard is put back at the end. REFBOARD_SMOKE_SHOT_DIR saves screenshots.
+ * clipboard is put back at the end. REFBOARD_SMOKE_SHOT_DIR saves screenshots,
+ * and REFBOARD_SMOKE_SIZE (1024x700) sets the size of the window's content.
  */
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
@@ -115,6 +116,8 @@ async function launch() {
   await page.send('Page.enable');
   await page.send('Runtime.enable');
   await page.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+  const wanted = /^(\d+)x(\d+)$/.exec(process.env.REFBOARD_SMOKE_SIZE || '');
+  if (wanted) await page.send('Emulation.setDeviceMetricsOverride', { width: Number(wanted[1]), height: Number(wanted[2]), deviceScaleFactor: 0, mobile: false });
   await until('startup', () => page.run('!!window.RefBoard?.startupComplete').catch(() => false));
   await page.run('RefBoard.audioElForTest.muted=true');
   return page;
@@ -410,7 +413,10 @@ try {
   const places = list => list.map(i => [i.id, i.x, i.y]).sort();
   assert.deepEqual(places(await items()), places(before), 'one undo puts the card back');
   assert.equal((await board()).shots[3].audio, undefined);
-  await drag(await on(rain, 0.8), await on(b.shots[3].pic));
+  // Held near its right end, the card's middle never reaches the storyboard:
+  // the pointer decides, as it does for which shot.
+  await drag(await on(rain, 0.95), await on(b.shots[3].pic, 0.1));
+  assert.equal((await board()).shots[3].audio?.[0]?.id, rain.audioId, 'the shot under the pointer takes it');
   // The line on the shot plays, and the rest of it opens the shot.
   await key('Escape'); await key('Escape');
   b = await board();

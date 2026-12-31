@@ -5749,6 +5749,9 @@ function findDropTargetGroup(movingIds) {
     if (isStoryboard(g) && !pictures.length && !sounds.length) continue;
     const r = itemUiRect(g);
     if (centerX >= r.x && centerX <= r.x + r.w && centerY >= r.y && centerY <= r.y + r.h) return g;
+    // The shot is the one under the pointer, and a card held near its end can be
+    // over a shot while its middle is still outside the storyboard.
+    if (isStoryboard(g) && sounds.length && pointInBoardRect(...toBoard(mouse.x, mouse.y), r)) return g;
   }
   return null;
 }
