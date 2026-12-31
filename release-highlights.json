@@ -1,29 +1,45 @@
 {
-  "headline": "Read PDFs beside your board",
-  "summary": "Drop in a PDF, Word or text file and keep the parts you need.",
+  "headline": "Turn images into a storyboard",
+  "summary": "Lay your pictures out as shots, write what happens in each, and add sound.",
   "sections": {
     "new": [
       {
-        "title": "Documents on your board",
-        "description": "Add a PDF, Word or text file as one card. Double-click the card to read it.",
-        "where": "Drop a file on a board, or click Add",
-        "note": "Older versions lose the document on save. Open these boards in 2.5.0 or later.",
-        "details": "PDFs can be up to 25 MB and 200 pages, Word files up to 25 MB, and text files (.txt, .md) up to 2 MB. The document is stored inside the .refboard file, so sharing the board shares it too. Deleting its card takes it out of the file on the next save.",
-        "badge": "documents",
-        "visual": "documents"
+        "title": "Storyboards on your board",
+        "description": "Select images and click Storyboard. Each one becomes a shot you can write on.",
+        "where": "Selection bar, or Add for an empty one",
+        "note": "Older versions lose storyboard text and audio on save. Use 2.6.0 or later.",
+        "details": "Shots follow the order you picked the images in, and your originals stay where they are. Each shot has a picture, action, dialogue, camera and seconds. Click a caption to type, and Tab moves to the next field and the next shot. Drag a shot to reorder it, drag its picture out to take it back, drop images in to fill empty shots, or double-click a picture to slide it inside its frame. Search finds storyboard text too. RefBoard 2.5.0 and earlier show a storyboard as a plain group of pictures.",
+        "badge": "storyboard",
+        "visual": "storyboard"
       },
       {
-        "title": "Clip text and pictures",
-        "description": "Select text, or drag a box with Clip area, and it lands on your board.",
-        "details": "You can also drag or copy text onto the board. PDF clips are redrawn at up to 300 dpi, and Clip area works on scanned pages too. Right-click a clip and choose Show in document to go back to its page."
+        "title": "Audio on boards and shots",
+        "description": "Drop in a sound and play it from its card, or add it to a storyboard shot.",
+        "details": "Any common audio type works, up to 100 MB each, and a shot holds up to four clips. The file is kept exactly as it was, inside your .refboard file, so boards with audio are bigger. Copy audio puts the real file on the clipboard, so you can paste it into a chat, a folder or a prompt box. You can also save it as a file or drag it out to another app. The Viewer lists the clips but does not play them. RefBoard 2.5.0 and earlier show an audio card as a picture and lose the audio when they save.",
+        "badge": "documents"
+      },
+      {
+        "title": "Three layouts, any picture shape",
+        "description": "Switch between Wide, Vertical and Shot list, or use a ratio such as 21:9.",
+        "details": "Pick 16:9, 21:9, 2.39:1, 4:3, 1:1, 4:5 or 9:16, or type your own: a ratio like 21:9 or a size like 1920x800, from 1:4 to 4:1. Changing the layout or the shape keeps your text, pictures and order."
+      },
+      {
+        "title": "Print or copy the shot list",
+        "description": "Save it as an A4 PDF, or copy it as text with running times.",
+        "details": "The Viewer, PNG and PDF exports of a whole board include storyboards and their text as well."
       }
     ],
     "improved": [
       {
-        "title": "A reason when a file can't be added",
-        "description": "Dropping a file RefBoard can't open now says so, instead of doing nothing."
+        "title": "A selection bar that fits",
+        "description": "It can use the full width now, and hides button names when space is tight."
       }
     ],
-    "fixed": []
+    "fixed": [
+      {
+        "title": "Group lock button",
+        "description": "It changes as soon as you lock or unlock a group."
+      }
+    ]
   }
 }

@@ -6,7 +6,8 @@
  * Each is drawn, not filmed: an SVG and CSS keyframes in a shadow root, so it
  * takes the user's theme from the page's own colour variables, stays sharp at
  * any size and adds nothing to download. Without its animation a scene rests on
- * its last frame, which is also what "reduce motion" shows.
+ * its last frame, which is also what "reduce motion" shows. What that frame must
+ * show carries the class `ends`, and smoke-whats-new-notes.mjs checks it.
  */
 
 /* ---------- little photographs for the board ---------- */
@@ -69,7 +70,7 @@ const documentsScene = () => `
   ${photo('sunset', 20, 20, 92, 62)}${photo('forest', 20, 94, 92, 132)}${photo('sea', 124, 164, 178, 62)}
   ${photo('street', 326, 20, 112, 84)}${photo('dunes', 450, 20, 90, 150)}${photo('peaks', 326, 116, 112, 110)}
 
-  <g class="card">
+  <g class="card ends">
     <rect x="124" y="20" width="84" height="132" fill="#fff"/>
     <rect x="133" y="31" width="38" height="5" rx="2.5" fill="#22262f"/><g fill="#a9b0bd">${lines(133, 43, [64, 60, 48], 7)}</g>
     ${photo('portrait', 133, 70, 66, 40)}<g fill="#a9b0bd">${lines(133, 117, [64, 42], 7)}</g>
@@ -78,9 +79,9 @@ const documentsScene = () => `
     <text x="152" y="145.8" class="name">Lighting brief</text>
   </g>
 
-  <g class="note"><rect x="218" y="20" width="84" height="50" rx="3"/>
+  <g class="note ends"><rect x="218" y="20" width="84" height="50" rx="3"/>
     <text x="225" y="35">The warm key light</text><text x="225" y="47">comes from the left</text><text x="225" y="59">and a soft fill…</text></g>
-  <g class="kept">${photo('portrait', 218, 80, 84, 72)}<rect x="218" y="80" width="84" height="72"/></g>
+  <g class="kept ends">${photo('portrait', 218, 80, 84, 72)}<rect x="218" y="80" width="84" height="72"/></g>
 
   <g class="reader">
     <rect class="panel" x="314" width="246" height="262"/><path class="edge" d="M314 0v262"/>
@@ -137,6 +138,85 @@ const DOCUMENTS_CSS = `
 @keyframes step3{ 0%,45%{ color:var(--off); --n:var(--off-n) } 47%,97%{ color:var(--on); --n:var(--on-n) } 99%,100%{ color:var(--off); --n:var(--off-n) } }
 `;
 
+/* ---------- storyboard: pick, lay out, write ---------- */
+
+/* Each picture's place on the board, then what its shot says. */
+const SHOTS = [
+  ['sunset', 18, 18, 'Wide, push in', '5 s', 'The sun slips away.'],
+  ['street', 106, 18, 'Low, locked off', '3 s', 'Neon flickers on.'],
+  ['sea', 18, 90, 'Drone', '4 s', 'The tide turns.'],
+  ['forest', 106, 90, 'Handheld', '3 s', 'Fog between the pines.'],
+  ['peaks', 18, 162, 'Wide, slow pan', '4 s', 'First snow on the ridge.'],
+  ['dunes', 106, 162, 'Extreme wide', '5 s', 'Nothing for miles.'],
+];
+const SHOT_ICON = 'M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5';
+
+const storyboardShot = ([name, fromX, fromY, camera, seconds, action], i) => {
+  const x = 218 + (i % 3) * 109;
+  const y = 42 + Math.floor(i / 3) * 92;
+  return `<g style="--i:${i}">
+    <g transform="translate(${x} ${y})"><g class="fly ends" style="--dx:${fromX - x}px;--dy:${fromY - y}px">${photo(name, 0, 0, 100, 56)}</g></g>
+    <g class="cap ends"><text x="${x}" y="${y + 67}" class="num">${i + 1}</text><text x="${x + 8}" y="${y + 67}" class="cam">${camera}</text><text x="${x + 100}" y="${y + 67}" class="cam sec">${seconds}</text></g>
+    <text x="${x}" y="${y + 77.5}" class="act ends${i ? '' : ' typed'}">${action}</text></g>`;
+};
+
+const storyboardScene = () => `
+<svg class="stage" viewBox="0 0 560 246" aria-hidden="true">
+  <defs>${GRADIENTS}
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r=".9" class="dot"/></pattern>
+  </defs>
+  <rect class="board" width="560" height="246"/><rect width="560" height="246" fill="url(#dots)"/>
+
+  ${SHOTS.map(([name, x, y]) => photo(name, x, y, 82, 64)).join('')}
+  <g class="sel">${SHOTS.map(([, x, y]) => `<rect x="${x}" y="${y}" width="82" height="64"/>`).join('')}</g>
+  <rect class="marquee" x="8" y="8" width="192" height="230"/>
+
+  <g class="selbar"><rect class="pill" x="226" y="18" width="190" height="28" rx="9"/><text x="237" y="35.2" class="count">6 images</text>
+    <rect class="btn" x="282" y="22" width="80" height="20" rx="6"/><path transform="translate(288 25.5) scale(.55)" d="${SHOT_ICON}"/><text x="305" y="35.2" class="label">Storyboard</text>
+    <path class="more" d="M374 28h8v8h-8zM392 28h8v8h-8z"/></g>
+
+  <g class="sb ends"><rect x="208" y="17" width="338" height="212" rx="7"/>
+    <text x="218" y="33" class="title">Last light</text><text x="536" y="33" class="cam sec">6 shots, 0:24</text></g>
+  ${SHOTS.map(storyboardShot).join('')}
+  <rect class="open" x="215.5" y="39.5" width="105" height="84" rx="3"/>
+
+  <g class="cursor"><circle class="tap" r="9"/><path d="M0 0v14.5l3.9-3.6 2.5 5.7 2.5-1.1-2.5-5.6h5.2Z"/></g>
+</svg>
+<ol class="steps"><li>Select your images</li><li>Each one becomes a shot</li><li>Write what happens</li></ol>`;
+
+const STORYBOARD_CSS = `
+.sel{ animation-name:sel; opacity:0 } .sel rect{ fill:none; stroke:var(--acc,#6ea8ff); stroke-width:2 }
+.marquee{ animation-name:marquee; opacity:0; fill:color-mix(in srgb,var(--acc,#6ea8ff) 14%,transparent); stroke:var(--acc,#6ea8ff); transform-box:fill-box; transform-origin:0 0 }
+.selbar{ animation-name:selbar; opacity:0 } .pill{ fill:var(--surface-1,#191d21); stroke:var(--line-strong,rgba(255,255,255,.18)) }
+.selbar text{ font-size:8.6px; fill:var(--txt,#f3f5f7) } .selbar .count{ font-weight:600 } .selbar path{ fill:none; stroke:var(--txt,#f3f5f7); stroke-width:1.9 } .selbar .more{ stroke:var(--dim,#8a93a3); stroke-width:1.1 }
+.btn{ animation-name:btn; fill:var(--acc,#6ea8ff); opacity:0 }
+.sb{ animation-name:sb; transform-box:fill-box; transform-origin:50% 30%; filter:drop-shadow(0 4px 10px rgba(0,0,0,.35)) }
+.sb rect{ fill:var(--surface-2,#20262b); stroke:var(--acc,#6ea8ff); stroke-width:1.5 } .sb .title{ font-size:10px }
+.fly,.cap,.act{ animation-fill-mode:both; animation-delay:calc(var(--i)*90ms) } .fly{ animation-name:fly } .cap{ animation-name:cap } .act{ animation-name:act }
+.num{ fill:var(--txt,#f3f5f7); font-size:7.6px; font-weight:700 } .cam{ fill:var(--mut,#b4bbc2); font-size:7.2px } .sec{ text-anchor:end } .act{ fill:var(--txt,#f3f5f7); font-size:7.8px }
+.typed{ animation-name:typed; animation-timing-function:linear }
+.open{ animation-name:open; opacity:0; fill:none; stroke:var(--acc,#6ea8ff); stroke-width:1.4 }
+.cursor{ animation-name:sbcursor; opacity:0 } .tap{ animation-name:sbtap; opacity:0 }
+.steps li:nth-child(1){ animation-name:sbstep1 } .steps li:nth-child(2){ animation-name:sbstep2 } .steps li:nth-child(3){ animation-name:sbstep3 }
+
+@keyframes sbcursor{ 0%{ opacity:0; transform:translate(8px,8px) } 2%,4%{ opacity:1; transform:translate(8px,8px) } 13%,16%{ transform:translate(200px,238px) }
+  22%,27%{ transform:translate(322px,33px) } 43%,57%{ opacity:1; transform:translate(300px,121px) } 62%,100%{ opacity:0; transform:translate(318px,150px) } }
+@keyframes sbtap{ 0%,23%{ opacity:0; transform:scale(.3) } 23.5%{ opacity:.9; transform:scale(.4) } 26%,45%{ opacity:0; transform:scale(1.3) } 45.5%{ opacity:.9; transform:scale(.4) } 48%,100%{ opacity:0; transform:scale(1.3) } }
+@keyframes marquee{ 0%,3.9%{ opacity:0; transform:scale(0) } 4%{ opacity:1; transform:scale(0) } 13%,15%{ opacity:1; transform:none } 16.5%,100%{ opacity:0; transform:none } }
+@keyframes sel{ 0%,9%{ opacity:0 } 12.5%,28%{ opacity:1 } 32%,100%{ opacity:0 } }
+@keyframes selbar{ 0%,14%{ opacity:0; transform:translateY(-6px) } 17.5%,25%{ opacity:1; transform:none } 27.5%,100%{ opacity:0; transform:none } }
+@keyframes btn{ 0%,21%{ opacity:0 } 22.5%,100%{ opacity:.32 } }
+@keyframes sb{ 0%,25.5%{ opacity:0; transform:scale(.96) } 29%,96%{ opacity:1; transform:none } 99%,100%{ opacity:0; transform:none } }
+@keyframes fly{ 0%,26%{ opacity:0; transform:translate(var(--dx),var(--dy)) scale(.82) } 27%{ opacity:1; transform:translate(var(--dx),var(--dy)) scale(.82) } 35%,95%{ opacity:1; transform:none } 98%,100%{ opacity:0; transform:none } }
+@keyframes cap{ 0%,35%{ opacity:0 } 39%,95%{ opacity:1 } 98%,100%{ opacity:0 } }
+@keyframes open{ 0%,45.5%{ opacity:0 } 46.5%,58%{ opacity:1 } 61%,100%{ opacity:0 } }
+@keyframes typed{ 0%,47%{ opacity:1; clip-path:inset(-2px 100% -2px 0) } 56%,95%{ opacity:1; clip-path:inset(-2px 0 -2px 0) } 98%,100%{ opacity:0; clip-path:inset(-2px 0 -2px 0) } }
+@keyframes act{ 0%,60%{ opacity:0 } 64%,95%{ opacity:1 } 98%,100%{ opacity:0 } }
+@keyframes sbstep1{ 0%,17%{ color:var(--on); --n:var(--on-n) } 19%,100%{ color:var(--off); --n:var(--off-n) } }
+@keyframes sbstep2{ 0%,17%{ color:var(--off); --n:var(--off-n) } 19%,43%{ color:var(--on); --n:var(--on-n) } 45%,100%{ color:var(--off); --n:var(--off-n) } }
+@keyframes sbstep3{ 0%,43%{ color:var(--off); --n:var(--off-n) } 45%,97%{ color:var(--on); --n:var(--on-n) } 99%,100%{ color:var(--off); --n:var(--off-n) } }
+`;
+
 const BASE_CSS = `
 :host{ display:block; --on:var(--txt,#f3f5f7); --off:var(--dim,#8a93a3); --on-n:1; --off-n:.35 }
 .stage{ display:block; width:100%; height:auto; border-radius:11px; border:1px solid var(--line-strong,rgba(255,255,255,.16)); box-sizing:border-box }
@@ -164,6 +244,7 @@ text{ font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif }
 
 const VISUALS = {
   documents: { scene: documentsScene, css: DOCUMENTS_CSS, label: 'A PDF dropped on a board, read beside it, with its text and a picture added to the board' },
+  storyboard: { scene: storyboardScene, css: STORYBOARD_CSS, label: 'Six images selected on a board, laid out as a storyboard of six shots, with a line written under each' },
 };
 
 /** The ids a release note's `visual` may name. */

@@ -184,7 +184,8 @@ try {
   step = 'the note';
   await click('.box');
   await waitFor(async () => await showing() === 'note', 'the note');
-  assert.equal((await storeOf(updated)).newYearGift.state, 'opened');
+  // Saved in the background, so it can land after the note is already up.
+  await waitFor(async () => (await storeOf(updated)).newYearGift.state === 'opened', 'the gift to be saved as opened');
   await delay(300);
   await shot('note');
 
