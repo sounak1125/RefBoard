@@ -1,16 +1,22 @@
 {
   "headline": "Turn images into a storyboard",
-  "summary": "Lay your pictures out as shots, write what happens in each, then print or share it.",
+  "summary": "Lay your pictures out as shots, write what happens in each, and add sound.",
   "sections": {
     "new": [
       {
         "title": "Storyboards on your board",
         "description": "Select images and click Storyboard. Each one becomes a shot you can write on.",
         "where": "Selection bar, or Add for an empty one",
-        "note": "Older versions lose the text on save. Open these boards in 2.6.0 or later.",
+        "note": "Older versions lose storyboard text and audio on save. Use 2.6.0 or later.",
         "details": "Shots follow the order you picked the images in, and your originals stay where they are. Each shot has a picture, action, dialogue, camera and seconds. Click a caption to type, and Tab moves to the next field and the next shot. Drag a shot to reorder it, drag its picture out to take it back, drop images in to fill empty shots, or double-click a picture to slide it inside its frame. Search finds storyboard text too. RefBoard 2.5.0 and earlier show a storyboard as a plain group of pictures.",
         "badge": "storyboard",
         "visual": "storyboard"
+      },
+      {
+        "title": "Audio on boards and shots",
+        "description": "Drop in a sound and play it from its card, or add it to a storyboard shot.",
+        "details": "Any common audio type works, up to 100 MB each, and a shot holds up to four clips. The file is kept exactly as it was, inside your .refboard file, so boards with audio are bigger. Copy audio puts the real file on the clipboard, so you can paste it into a chat, a folder or a prompt box. You can also save it as a file or drag it out to another app. The Viewer lists the clips but does not play them. RefBoard 2.5.0 and earlier show an audio card as a picture and lose the audio when they save.",
+        "badge": "documents"
       },
       {
         "title": "Three layouts, any picture shape",

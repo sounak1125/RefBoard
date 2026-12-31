@@ -37,6 +37,7 @@
 | **Arrange** | Move, resize, rotate and group. Press **P** to tidy the whole board in one go. |
 | **Read documents** | Drop in a PDF, Word or text file, read it beside your board, and keep the parts you need. |
 | **Storyboard** | Turn images into numbered shots with action, dialogue, camera and seconds. |
+| **Add audio** | Drop a sound on the board to play it from its card, or put it on a storyboard shot. |
 | **Write and draw** | Add text notes, checklists, pen and highlighter marks, and arrows that link images. |
 | **Compare** | Lay two images over each other to see exactly what changed. |
 | **Touch up** | Crop, flip, turn gray, pick colors, and paint out things you don't want. |
@@ -90,6 +91,8 @@ Select two images and click **Compare**. Drag the line to wipe between them, fad
 Select images and click **Storyboard**, or start an empty one from **Add**. Each picture becomes a shot with its own action, dialogue, camera and seconds. Your original images stay where they are.
 
 Switch between **Wide**, **Vertical** and **Shot list**, and use any picture shape from 16:9 to 21:9 or your own. Drag shots to reorder them. When you're done, print the storyboard to an A4 PDF or copy the shot list as text.
+
+Drop audio on a shot to keep it there, up to four clips each. Anywhere else on the board it becomes a card with a play button. **Copy audio** gives you the original file to paste into a chat or a folder.
 
 ### Read documents beside your board
 
@@ -160,7 +163,7 @@ Press **?** on a board, or open **Settings → Shortcuts**, to see them all.
 
 Each board is one `Name.refboard` file with all its images, notes, labels and layout inside. Move it, back it up, or send it like any other document. Saving only writes what changed, so it stays quick on big boards.
 
-Boards saved by RefBoard 2.1.2 or later need 2.1.2 or later to open. Boards with documents need 2.5.0 or later, and boards with storyboards need 2.6.0 or later: older versions open them but lose the documents, or the storyboard's text, when they save. More in [how board files work](docs/BOARD_FILES.md).
+Boards saved by RefBoard 2.1.2 or later need 2.1.2 or later to open. Boards with documents need 2.5.0 or later, and boards with storyboards or audio need 2.6.0 or later: older versions open them but lose the documents, storyboard text or audio when they save. More in [how board files work](docs/BOARD_FILES.md).
 
 ## For developers
 
