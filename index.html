@@ -478,16 +478,15 @@ body.board-active:not(.titlebar-revealed) #selbar{ top:var(--float-gap); }
 #selbar.sb-sel #selcount{ min-width:54px; }
 #selbar .tb.tb-text{ width:auto; gap:7px; padding:0 11px 0 8px; font:inherit; font-size:12.5px; white-space:nowrap; }
 /* A fixed box at left:50% may only shrink-wrap to half the window; the bar is wider than that now. */
-#selbar{ width:max-content; max-width:calc(100vw - 16px); }
+#selbar{ width:max-content; max-width:calc(var(--split-left, 100vw) - var(--doc-w, 0px) - 16px); }
 #selcount{ white-space:nowrap; }
-/* A split pane or a small window has no room for the words; the icons keep their tips. */
-@media (max-width:800px){
-  #selbar .tb.tb-text{ width:34px; padding:0; }
-  #selbar .tb.tb-text span{ display:none; }
-  /* A storyboard has the most buttons; closer together they all fit 680 px. */
-  #selbar.sb-sel .tb:not(.tb-menu){ width:32px; }
-  #selbar.sb-sel .sep{ margin:0 1px; }
-}
+/* A split pane or a small window has no room for the words; the icons keep their
+   tips. A class, because a media query sees the window and not the pane. */
+#selbar.compact .tb.tb-text{ width:34px; padding:0; }
+#selbar.compact .tb.tb-text span{ display:none; }
+/* A storyboard has the most buttons; closer together they all fit 680 px. */
+#selbar.compact.sb-sel .tb:not(.tb-menu){ width:32px; }
+#selbar.compact.sb-sel .sep{ margin:0 1px; }
 #selbar .tb.tb-text.on, #sStoryboard.open{ background:color-mix(in srgb, var(--acc) 22%, transparent); color:#fff; }
 #selbar .tb.tb-text.on::after, #sStoryboard.open::after{ display:none; }
 #selbar .sel-sb-only.tb:disabled{ opacity:.35; cursor:default; }
@@ -5824,7 +5823,8 @@ function drawStoryboard(c, g, { hints = false } = {}) {
   if (state.boardGray) c.filter = 'grayscale(1)';
   c.translate(g.x, g.y);
   c.scale(g.storyboard.scale, g.storyboard.scale);
-  drawStoryboardLayout(c, storyboardLayoutOf(g), storyboardColorsOf(g), { hints, hasPicture: storyboardHasPicture(g) });
+  drawStoryboardLayout(c, storyboardLayoutOf(g), storyboardColorsOf(g), { hints, hasPicture: storyboardHasPicture(g),
+    openShot: hints && sbActive?.gid === g.id && sbEditorEl.classList.contains('show') ? sbActive.shotId : null });
   c.restore();
 }
 
@@ -6436,7 +6436,8 @@ function positionStoryboardEditor(focusing = false) {
     show = r.right > pane.x && r.left < pane.right + 8 && r.bottom > pane.y && r.top < pane.bottom + 8;
   }
   const held = sbEditorEl.classList.contains('show') && sbCardSpot?.shotId === shot?.id ? sbCardSpot : null;
-  sbEditorEl.classList.toggle('show', show);
+  // The board leaves the open shot's words out while the card shows them.
+  if (sbEditorEl.classList.contains('show') !== show) { sbEditorEl.classList.toggle('show', show); invalidate(); }
   if (!show) return;
   const w = Math.min(SB_CARD_W, pane.right - pane.left);
   setStoryboardStyle(sbEditorEl, 'width', `${w}px`);
@@ -19767,6 +19768,7 @@ function resize() {
   layoutDocPanel();
   const dpr = devicePixelRatio || 1;
   const { w, h } = boardCanvasSize();
+  $('#selbar').classList.toggle('compact', w <= 800);
   const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
   const nextW = w + 'px', nextH = h + 'px';
   const sizeChanged = canvas.width !== cw || canvas.height !== ch;

@@ -13,7 +13,8 @@
  *   9. save, reopen and session recovery bring all of it back;
  *  10. Copy shot list, the printable PDF, the Viewer and the PNG;
  *  11. shots and storyboards copy, and a shot moves between two storyboards;
- *  12. an empty storyboard from the Add panel fills up from dropped files.
+ *  12. an empty storyboard from the Add panel fills up from dropped files;
+ *  13. in split view, the bar and the text card stay in their own pane.
  *
  * Set REFBOARD_SMOKE_SHOT_DIR to save screenshots, REFBOARD_SMOKE_SIZE
  * (1024x700) for a window that size, and REFBOARD_SMOKE_PHOTOS to a folder of
@@ -892,6 +893,21 @@ try {
   assert.equal((await board()).shots.length, 6);
   assert.equal((await items()).length, 1);
   step('an empty storyboard fills from dropped files');
+
+  /* 13 --------------------------------------------------------------- */
+  await click('#splitToggle');
+  await until('split view', () => run('document.body.classList.contains("split-active")&&!document.body.classList.contains("split-animating")'));
+  await delay(600);
+  await run('RefBoard.fitAll()');
+  await delay(200);
+  b = await board();
+  for (const n of [0, 2, 4]) {
+    await press(await on(b.shots[n].pic));
+    const at = await run(`(()=>{const r=s=>{const x=document.querySelector(s).getBoundingClientRect();return [x.left,x.right];};return {pane:r('#board'),card:r('#sbEditor'),bar:r('#selbar')};})()`);
+    for (const part of ['card', 'bar']) assert.ok(at[part][0] >= at.pane[0] && at[part][1] <= at.pane[1] + 0.5, `shot ${n + 1}: the ${part} fits its split pane (${JSON.stringify(at)})`);
+  }
+  await shoot('11-split.png');
+  step('split view keeps the bar and the card in their own pane');
 
   assert.deepEqual(thrown, [], 'nothing threw in the page');
   assert.equal(await run('RefBoard.lastBoardRenderErrorForTest||""').catch(() => ''), '');

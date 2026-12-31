@@ -230,7 +230,7 @@ function rendererFunctions(names) {
 
 {
   let backingWidth = 2400, backingHeight = 1600, widthWrites = 0, heightWrites = 0;
-  let redraws = 0;
+  let redraws = 0, compactBar = null;
   const boardClasses = new Set(['board-active', 'titlebar-revealed']);
   const canvas = {
     get width() { return backingWidth; },
@@ -249,6 +249,7 @@ function rendererFunctions(names) {
       body: { classList: { contains: name => boardClasses.has(name) } },
     },
     invalidate: () => { redraws++; },
+    $: () => ({ classList: { toggle: (name, on) => { compactBar = on; } } }),
   });
   vm.runInContext(rendererFunctions(['paneWidth', 'paneLimit', 'layoutDocPanel', 'boardLayoutSize', 'boardCanvasSize', 'resize']), c);
   function assertRasterScale() {
@@ -259,6 +260,7 @@ function rendererFunctions(names) {
     c.splitContentWidth = width;
     c.resize();
     assert.equal(c.boardLayoutSize().w, width, 'hit testing and layout retain the visible pane width');
+    assert.equal(typeof compactBar, 'boolean', 'the selection bar follows the pane, not the window');
     assert.equal(canvas.width, 2400, 'opening preserves the full backing behind the clipped edge');
     assertRasterScale();
   }

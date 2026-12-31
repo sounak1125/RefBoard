@@ -219,7 +219,7 @@ export function wrapText(text, maxW, font, measure) {
 
 /**
  * storyboardLayout(sb, { title, measure }) -> {
- *   w, h, tpl, cols, gap, title: rect, texts: [line], rules: [rect], talkIcons: [{x,y,size}],
+ *   w, h, tpl, cols, gap, title: rect, texts: [line], rules: [rect], talkIcons: [{shot,x,y,size}],
  *   shots: [{ id, index, x, y, w, h, pic: rect, cap: rect, cells }]
  * }
  * A line is { text, x, y, w, lh, size, weight, tone, align, shot?, hint? };
@@ -330,7 +330,7 @@ export function storyboardLayout(sb, { title = '', measure }) {
     const talk = wrap(s.talk, tw - TALK_INDENT);
     if (talk.length) {
       cy += 8;
-      talkIcons.push({ x: tx, y: cy + 2.5, size: 15 });
+      talkIcons.push({ shot: s.id, x: tx, y: cy + 2.5, size: 15 });
       cy += put(s.id, 'talk', talk, tx + TALK_INDENT, cy, tw - TALK_INDENT);
     }
     const h = cy + CAP_BOTTOM - y;
@@ -471,9 +471,11 @@ export const TALK_ICON = [['M', 4, 5], ['L', 20, 5], ['L', 20, 16], ['L', 11, 16
 /**
  * Draws a storyboard's frame, captions and empty slots into a canvas whose
  * units are layout units with the storyboard's corner at 0,0. Its pictures are
- * image items and are drawn by the board, on top of this.
+ * image items and are drawn by the board, on top of this. `openShot` is the shot
+ * whose text is open in a box over the board: only its number is drawn, so no
+ * words show twice.
  */
-export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => true, hints = false } = {}) {
+export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => true, hints = false, openShot = null } = {}) {
   g.save();
   g.beginPath();
   g.roundRect(0.5, 0.5, layout.w - 1, layout.h - 1, SB_RADIUS);
@@ -507,7 +509,7 @@ export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => tru
   }
   g.textBaseline = 'alphabetic';
   for (const t of layout.texts) {
-    if (t.hint && !hints) continue;
+    if ((t.hint && !hints) || (openShot && t.shot === openShot && t.field !== 'n')) continue;
     g.font = sbFont(t.size, t.weight);
     g.textAlign = t.align;
     g.fillStyle = colors[t.tone];
@@ -517,6 +519,7 @@ export function drawStoryboardLayout(g, layout, colors, { hasPicture = () => tru
   g.lineWidth = 2;
   g.lineJoin = 'round';
   for (const i of layout.talkIcons) {
+    if (openShot && i.shot === openShot) continue;
     g.save();
     g.translate(i.x, i.y);
     g.scale(i.size / 24, i.size / 24);
