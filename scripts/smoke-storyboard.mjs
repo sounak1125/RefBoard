@@ -650,6 +650,23 @@ try {
   assert.deepEqual((await items()).find(i => i.id === loose.id), loose, 'undo gives it back exactly');
   b = await checkFrames('new shot undone');
   assert.equal(b.shots.length, 6);
+  // Held near its end, its middle stays outside: the pointer decides.
+  const edge = b.shots[0].pic.x + b.shots[0].pic.w * 0.1;
+  assert.ok(edge - loose.w * 0.45 < b.x, 'the middle is outside the storyboard');
+  await drag(await on(loose, 0.95), await on(b.shots[0].pic, 0.1, 0.5), () => shoot('7-by-its-end.png'));
+  b = await checkFrames('held by its end');
+  assert.equal(b.shots.length, 7);
+  assert.equal(b.shots[0].itemId, loose.id, 'it goes where the pointer is');
+  await undo();
+  // Only touching the storyboard, with pointer and middle outside, it stays loose.
+  await drag(await on(loose, 0.05), await on({ x: b.x - loose.w * 0.6, y: b.y, w: 0, h: b.h }, 0, 0.5));
+  b = await checkFrames('only touching');
+  assert.equal(b.shots.length, 6);
+  const beside = (await items()).find(i => i.id === loose.id);
+  assert.ok(!beside.groupId && beside.x + beside.w > b.x && beside.x < b.x, 'overlapping is not enough');
+  await undo();
+  assert.deepEqual((await items()).find(i => i.id === loose.id), loose);
+  b = await board();
   step('pictures go in and out');
 
   /* 6 ---------------------------------------------------------------- */
