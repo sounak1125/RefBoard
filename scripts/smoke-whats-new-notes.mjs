@@ -158,11 +158,11 @@ const READ_WINDOW = `[...document.querySelectorAll('#whatsNewSections .wn-lead, 
 const windowOpen = () => page.run(`document.getElementById('whatsNewModal').classList.contains('show')`);
 const cardShown = () => page.run(`(()=>{const n=document.getElementById('whatsNewNotice');return !!n&&!n.classList.contains('hide')&&n.getClientRects().length>0;})()`);
 // The picture in the lead: how wide it is drawn, how many of its parts move,
-// and whether what it ends on (the note and the clipped picture) is showing.
+// and whether what it ends on (everything marked `ends`) is showing.
 const READ_VISUAL = `(()=>{const v=document.querySelectorAll('#whatsNewSections .wn-visual');if(v.length!==1)return {count:v.length};
   const r=v[0].getBoundingClientRect(),s=v[0].closest('#whatsNewScroll').getBoundingClientRect();
   return {count:1,label:v[0].getAttribute('aria-label'),width:r.width,inside:r.left>=s.left&&r.right<=s.right,moving:v[0].shadowRoot.getAnimations().filter(a=>a.playState==='running').length,
-    ended:['.card','.note','.kept'].every(q=>getComputedStyle(v[0].shadowRoot.querySelector(q)).opacity==='1')};})()`;
+    ends:v[0].shadowRoot.querySelectorAll('.ends').length,ended:[...v[0].shadowRoot.querySelectorAll('.ends')].every(el=>getComputedStyle(el).opacity==='1')};})()`;
 // The machine's own setting must not decide what is tested: CI has animations off.
 async function withMotion(value, read) {
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
@@ -213,7 +213,7 @@ try {
     assert.ok(visual.moving > 5, `and it moves (${visual.moving} parts)`);
     const still = await withMotion('reduce', () => page.run(READ_VISUAL));
     assert.equal(still.moving, 0, 'with less motion asked for, it holds still');
-    assert.equal(still.ended, true, 'on its last frame, with both clips on the board');
+    assert.ok(still.ends > 0 && still.ended, 'on its last frame, with everything it made on show');
     report.visual = visual;
   }
 

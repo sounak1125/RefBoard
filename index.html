@@ -3874,7 +3874,7 @@ try {
   <button class="tb" id="addCanvasBtn" data-tip-title="Canvas">
     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
   </button>
-  <button class="tb" id="addStoryboardBtn" data-tip-title="Storyboard" aria-label="Storyboard">
+  <button class="tb" id="addStoryboardBtn" data-tip-title="Storyboard" aria-label="Storyboard" data-badge="storyboard">
     <svg viewBox="0 0 24 24"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5"/></svg>
   </button>
 </div>
@@ -4139,7 +4139,7 @@ try {
     <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <span class="sep sel-can-sb-only"></span>
-  <button class="tb tb-text sel-can-sb-only" id="sStoryboard" data-tip="Make a storyboard" aria-label="Make a storyboard" aria-haspopup="dialog" aria-expanded="false" aria-controls="sbPop">
+  <button class="tb tb-text sel-can-sb-only" id="sStoryboard" data-tip="Make a storyboard" aria-label="Make a storyboard" aria-haspopup="dialog" aria-expanded="false" aria-controls="sbPop" data-badge="storyboard">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 14.5h8M13 14.5h8M3 18h5M13 18h5"/></svg><span>Storyboard</span>
   </button>
   <span class="sep sel-group-only"></span>
@@ -18893,6 +18893,8 @@ function decorateNewBadge(el) {
 // by label: badge for the control itself, badgeIn or badgeTrail for a dot.
 const MENU_ITEM_BADGES = {
   'Add images or documents': { badge: 'documents' },
+  'Make a storyboard': { badge: 'storyboard' },
+  'Empty storyboard': { badge: 'storyboard' },
   'Remove object…': { badge: 'remove-object' },
   'Arrange': { badgeTrail: 'line-up-rows' },
   'Line up rows: left': { badge: 'line-up-rows' },
