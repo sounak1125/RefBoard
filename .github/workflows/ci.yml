@@ -167,3 +167,6 @@ jobs:
 
       - name: Storyboard smoke
         run: npm run test:storyboard-smoke
+
+      - name: New Year gift smoke
+        run: npm run test:new-year-gift-smoke

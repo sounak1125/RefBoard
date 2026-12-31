@@ -16386,6 +16386,7 @@ async function transitionToBoard(opts = {}) {
   cancelCardRename();
   document.body.classList.add('board-instant-open');
   await prepareBoardOpen(opts);
+  newYearGift?.hide();
   onLanding = false;
   board.classList.remove('board-preparing');
   // Hide the complete landing surface before exposing board mode. This is
@@ -19043,7 +19044,36 @@ async function refreshWhatsNew() {
   whatsNewPayload = res?.show ? res : null;
   renderWhatsNewNotice(whatsNewPayload);
   syncWhatsNewNotice();
+  await offerNewYearGift();
   if (whatsNewPayload && planWhatsNew(whatsNewPayload).opensItself) openWhatsNewUnasked();
+}
+
+/* NEW YEAR GIFT, 2.6.0 only: see scripts/new-year-gift.mjs. While its box is
+   up What's New waits, since that never opens over a dialog, and it takes its
+   turn when the box is closed. A gift that fails to load must not hold up Home. */
+let newYearGift = null;
+let newYearGiftAsked = false;
+async function offerNewYearGift() {
+  const api = window.RefBoardAPI;
+  try {
+    if (!newYearGiftAsked && BOARD_PANE === 'primary' && api?.getNewYearGift) {
+      newYearGiftAsked = true;
+      const state = await api.getNewYearGift();
+      if (state) {
+        const { createNewYearGift } = await import('./scripts/new-year-gift.mjs');
+        newYearGift = createNewYearGift({
+          state,
+          onState: next => { api.setNewYearGift(next).catch(() => {}); },
+          onClosed: () => {
+            if (whatsNewPayload && planWhatsNew(whatsNewPayload).opensItself) openWhatsNewUnasked();
+          },
+        });
+      }
+    }
+    if (onLanding && !document.querySelector('.modal.show')) newYearGift?.offer();
+  } catch (error) {
+    console.warn('New Year gift unavailable', error);
+  }
 }
 
 /* Once per run, on Home in the main pane, and never over a board or another
@@ -27055,6 +27085,7 @@ window.RefBoard = {
      which is the closest a harness can get to a real storage failure. */
   closeDbForTest() { try { db?.close(); } catch (e) { /* already closed */ } },
   get boardPane() { return BOARD_PANE; },
+  get newYearGift() { return newYearGift; },
 };
 
 initPerfOverlay({

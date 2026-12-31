@@ -4,6 +4,7 @@ const { autoUpdater } = require('electron-updater');
 const { scanBoardHandle, readBoardImageBytes, readBoardImageBytesFromHandle, readBoardPreview, rewriteBoardFilePreview } = require('./scripts/board-open-stream');
 const { replaceBoardFile, recoverBoardFileIfMissing, cleanupBoardBackup } = require('./scripts/board-file-replace');
 const { followsUpdate, pendingBadges, storeAfterLaunch, withoutBadge } = require('./scripts/new-badges');
+const { giftStateFor, storeWithGift, storeAfterGift } = require('./scripts/new-year-gift');
 const { boardRenameFailureText, renameBoardFile } = require('./scripts/board-rename');
 const fs = require('fs').promises;
 const fsSync = require('fs');
@@ -970,6 +971,21 @@ async function evaluateWhatsNew() {
   }
 
   return { ...await buildWhatsNewPayload({ current, lastSeen }), updated: launchFollowsUpdate };
+}
+
+/* NEW YEAR GIFT, 2.6.0 only: see scripts/new-year-gift.js. `npm start -- --gift`
+   shows it in a development run, wrapped again each time and saving nothing. */
+const giftPreview = !app.isPackaged && process.argv.includes('--gift');
+
+async function getNewYearGift() {
+  if (giftPreview) return 'wrapped';
+  const version = app.getVersion();
+  launchFollowsUpdate ??= followsUpdate(await loadWhatsNewStore(), version);
+  return giftStateFor(await updateWhatsNewStore(store => storeWithGift(store, version, launchFollowsUpdate)), version);
+}
+
+async function setNewYearGift(state) {
+  if (!giftPreview) await updateWhatsNewStore(store => storeAfterGift(store, app.getVersion(), state));
 }
 
 async function getCurrentWhatsNew() {
@@ -2163,6 +2179,9 @@ function setupIpc() {
     await markWhatsNewSeen(app.getVersion());
     return { ok: true };
   });
+
+  ipcMain.handle('new-year-gift-get', () => getNewYearGift());
+  ipcMain.handle('new-year-gift-set', (_, { state } = {}) => setNewYearGift(state));
 
   ipcMain.handle('new-badges-get', () => getNewBadges());
   ipcMain.handle('new-badges-seen', async (_, { id } = {}) => {
