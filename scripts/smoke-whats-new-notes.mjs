@@ -35,7 +35,10 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Seen through 2.1.6, so 2.2.0's notes are new to this profile whichever
 // version is running.
-await writeFile(path.join(profile, 'whats-new.json'), JSON.stringify({ lastSeenVersion: '2.1.6' }));
+await writeFile(path.join(profile, 'whats-new.json'), JSON.stringify({
+  lastSeenVersion: '2.1.6',
+  newYearGift: { version: '2.6.0', state: 'opened' }, // NEW YEAR GIFT, 2.6.0 only: its box would come first
+}));
 const changelog = JSON.parse(await readFile(path.join(root, 'changelog.json'), 'utf8'));
 const KEYS = ['new', 'improved', 'fixed'];
 
