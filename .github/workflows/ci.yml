@@ -173,3 +173,6 @@ jobs:
 
       - name: Audio smoke
         run: npm run test:audio-smoke
+
+      - name: Audio editor smoke
+        run: npm run test:audio-editor-smoke

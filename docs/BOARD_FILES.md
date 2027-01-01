@@ -25,6 +25,10 @@ the file on the next save, like a document. RefBoard 2.5.0 and earlier show an
 audio card as a picture, do not show audio on shots, and drop the audio itself
 when they save.
 
+Audio made or changed in the audio editor is stored the same way, as a new WAV
+file of about 11 MB a minute in stereo. The audio it came from stays in the file
+until nothing on the board uses it any more.
+
 A storyboard is stored as a group with its shots' text beside it. RefBoard 2.5.0
 and earlier open it as a plain group of pictures, without the text, and drop the
 text when they save.

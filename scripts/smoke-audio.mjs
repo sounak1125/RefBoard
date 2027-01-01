@@ -390,6 +390,8 @@ try {
   await key(' ');
   await until('Space on the button', async () => (await now())?.shotId === b.shots[1].id);
   assert.match(await run('document.activeElement.getAttribute("aria-label")'), /^Pause Riya/, 'the button keeps the focus');
+  await key('Tab');
+  assert.match(await run('document.activeElement.getAttribute("aria-label")'), /^Edit Riya/);
   await key('Tab'); await key('Tab');
   assert.match(await run('document.activeElement.getAttribute("aria-label")'), /^Remove Riya/);
   await key('Enter');

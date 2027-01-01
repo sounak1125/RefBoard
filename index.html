@@ -585,6 +585,8 @@ body.board-active:not(.titlebar-revealed) #selbar{ top:var(--float-gap); }
 #sbeAudio .sbe-clip-play{ display:grid; place-items:center; width:27px; padding:0; }
 .sbe-clip-play svg{ width:14px; height:14px; fill:var(--acc); }
 #sbeAudio .sbe-clip-add{ justify-self:start; color:var(--mut); }
+.sbe-clip-do{ flex:1 0 100%; display:flex; gap:6px; padding-left:33px; }
+#sbeAudio .sbe-clip-do button.on{ border-color:var(--acc); }
 
 /* The filter panel sits beside the toolbar rather than over the board: while
    you are choosing tags you need to watch what dims. */
@@ -2470,6 +2472,77 @@ body.board-active #whatsNewNotice{ display:none; }
 }
 #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 
+/* ---------- audio editor ---------- */
+/* A panel over the foot of the board, above the status line. The waveform is
+   200 px tall at every size; only the width follows the pane. */
+#audioEditor{
+  position:fixed; left:50%; bottom:46px; transform:translateX(-50%); z-index:19; box-sizing:border-box;
+  width:min(1040px, calc(var(--split-left, 100vw) - var(--doc-w, 0px) - 32px)); padding:10px 20px 12px;
+  background:var(--surface-1); color:var(--txt); border:1px solid var(--line); border-radius:16px;
+  box-shadow:0 16px 50px var(--shadow); font-size:13px; outline:none; user-select:none;
+}
+#audioEditor[hidden], body:not(.board-active) #audioEditor, #audioEditor [hidden]{ display:none; }
+.ae-top{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; height:34px; }
+.ae-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.ae-mid, .ae-end{ display:flex; align-items:center; gap:2px; white-space:nowrap; }
+.ae-end{ justify-content:flex-end; }
+.ae-hint, .ae-len, .ae-time span{ color:var(--mut); }
+.ae-len:not(:empty){ padding-right:8px; }
+.ae-len, .ae-time{ font-variant-numeric:tabular-nums; }
+.ae-b{
+  display:flex; align-items:center; height:32px; padding:0 10px; border:0; border-radius:8px;
+  background:transparent; color:var(--txt); font:inherit; white-space:nowrap; cursor:pointer;
+}
+.ae-b:hover{ background:var(--surface-3); }
+.ae-b:disabled, .ae-save:disabled{ opacity:.4; cursor:default; }
+.ae-b:disabled:hover{ background:transparent; }
+.ae-b.ae-i{ padding:0 7px; }
+.ae-b svg, .ae-back svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.ae-b.ae-play{ justify-content:center; width:38px; height:38px; padding:0; border-radius:50%; }
+.ae-b.ae-play svg{ width:24px; height:24px; fill:currentColor; stroke:none; }
+.ae-save{ height:34px; padding:0 15px; border:0; border-radius:9px; background:var(--acc); color:var(--acc-contrast); font:inherit; font-weight:600; white-space:nowrap; cursor:pointer; }
+.ae-save:hover:not(:disabled){ background:var(--acc-hover); }
+#audioEditor button:focus-visible{ outline:2px solid var(--acc); outline-offset:1px; }
+.ae-stage{ position:relative; height:202px; margin-top:6px; cursor:text; touch-action:none; }
+.ae-wave{ position:absolute; left:0; top:0; width:100%; height:196px; border-radius:4px; }
+/* Each is moved by its own transform, so a drag never lays the page out again. */
+.ae-h{ position:absolute; left:0; top:0; display:grid; place-items:center; padding:0; border:0; background:transparent; cursor:ew-resize; touch-action:none; }
+.ae-h i{ display:block; box-sizing:border-box; background:var(--txt); }
+.ae-grip{ width:18px; height:156px; margin-left:-9px; }
+.ae-grip i{ width:4px; height:34px; border-radius:3px; background:var(--mut); }
+.ae-edge{ width:18px; height:156px; margin-left:-9px; }
+.ae-edge i{ width:2px; height:156px; }
+.ae-dot, .ae-ring{ width:24px; height:24px; margin:-12px 0 0 -12px; }
+.ae-dot i{ width:13px; height:13px; border-radius:50%; }
+.ae-ring{ cursor:ns-resize; }
+.ae-ring i{ width:10px; height:10px; border:2px solid var(--txt); border-radius:50%; background:var(--surface-1); }
+:is(.ae-grip, .ae-dot, .ae-ring):hover i{ scale:1.25; }
+.ae-head{ top:18px; width:24px; height:22px; margin-left:-12px; cursor:grab; }
+.ae-head:active{ cursor:grabbing; }
+.ae-head svg{ width:14px; height:17px; fill:var(--acc); }
+.ae-line{ position:absolute; left:-1px; top:35px; width:2px; height:165px; background:var(--acc); box-shadow:0 0 0 1px color-mix(in srgb, var(--surface-1) 75%, transparent); pointer-events:none; }
+.ae-gaps{ position:absolute; left:0; top:0; width:0; height:0; }
+.ae-back{ position:absolute; display:grid; place-items:center; width:30px; height:30px; padding:0; border:0; border-radius:50%; background:var(--surface-1); color:var(--txt); cursor:pointer; }
+.ae-back:hover{ background:var(--surface-3); }
+.ae-back svg{ width:16px; height:16px; }
+.ae-tip{
+  position:absolute; left:0; top:0; padding:2px 8px; border-radius:6px; background:var(--txt); color:var(--void);
+  font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none;
+}
+.ae-foot{ display:flex; align-items:center; gap:12px; margin-top:8px; }
+.ae-time{ min-width:104px; white-space:nowrap; }
+.ae-time b{ font-weight:400; }
+.ae-map{ flex:1; min-width:0; height:30px; touch-action:none; }
+.ae-map canvas{ display:none; width:100%; height:100%; cursor:grab; }
+.ae-map.on canvas{ display:block; }
+#audioEditor.loading :is(.ae-stage, .ae-foot){ visibility:hidden; }
+/* Notices sit above the panel, and the minimap makes way for it. */
+body.audio-edit-open :is(#toast, #saveToast){ bottom:calc(var(--ae-clear, 340px) + 12px); }
+body.audio-edit-open #minimap.on{ display:none; }
+body.audio-edit-open #minimapToggle.on{ right:14px; bottom:44px; }
+/* In a small window the panel would leave a sliver of these showing. */
+@media (max-width:1180px){ body.audio-edit-open :is(#minimapToggle, #splitToggle){ visibility:hidden; } }
+
 /* ---------- content-aware fill ---------- */
 /* Above the toast's line, so a notice never covers Apply. */
 #fillBar{
@@ -3619,6 +3692,7 @@ body.split-active.split-animating.board-active:not(.pane-secondary) #board{
 body.split-active:not(.pane-secondary) #selbar,
 body.split-active:not(.pane-secondary) #paletteGuide,
 body.split-active:not(.pane-secondary) #toast,
+body.split-active:not(.pane-secondary) #audioEditor,
 body.split-active:not(.pane-secondary) #saveToast{
   left:calc(var(--split-left, 100vw) / 2);
 }
@@ -3663,7 +3737,7 @@ html.pane-secondary #docPanel{ top:0 !important; }
 #docPanelGrip:hover, #docPanel.resizing #docPanelGrip{ background:color-mix(in srgb, var(--acc) 45%, transparent); }
 /* `translate` adds to whatever offset or transform each of these already has. */
 body.doc-open :is(#minimap, #minimapToggle, #splitToggle, #status){ translate:calc(-1 * var(--doc-w)) 0; }
-body.doc-open :is(#selbar, #toast, #saveToast, #paletteGuide){ translate:calc(var(--doc-w) / -2) 0; }
+body.doc-open :is(#selbar, #toast, #saveToast, #paletteGuide, #audioEditor){ translate:calc(var(--doc-w) / -2) 0; }
 /* Taller than a small window: the menu scrolls rather than lose its first items. */
 #ctxmenu{ max-height:calc(100vh - 16px); overflow-y:auto; scrollbar-width:thin; }
 </style>
@@ -4038,6 +4112,9 @@ try {
   <span id="selcount"></span>
   <button class="tb tb-text sel-audio-only" id="sAudioPlay" aria-label="Play" data-tip="Play or pause">
     <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20z"/></svg><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z"/></svg><span>Play</span>
+  </button>
+  <button class="tb tb-text sel-audio-only" id="sAudioEdit" aria-label="Edit audio" aria-pressed="false" data-tip="Cut, trim and fade">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.6 20 17M8.2 15.4 20 7"/></svg><span>Edit</span>
   </button>
   <button class="tb tb-text sel-audio-only" id="sAudioCopy" aria-label="Copy audio" data-tip="Copy the file  (Ctrl+C)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy audio</span>
@@ -4971,6 +5048,8 @@ import {
   splitAudioName,
   WAVE_RATE,
 } from './scripts/audio-clips.mjs';
+import { editProblem, sampleRateOf } from './scripts/audio-edit.mjs';
+import { createAudioEditor } from './scripts/audio-editor.mjs';
 import {
   DOC_CLIP_TEXT_MAX,
   DOC_ORIGIN,
@@ -6427,7 +6506,7 @@ function storyboardPane() {
   const r = boardRect();
   return {
     x: r.left, y: r.top, left: r.left + 8, right: paneLimit() - 8,
-    top: Math.max(r.top, $('#selbar').getBoundingClientRect().bottom) + 8, bottom: Math.min(r.bottom, innerHeight) - 8,
+    top: Math.max(r.top, $('#selbar').getBoundingClientRect().bottom) + 8, bottom: Math.min(r.bottom, audioEditOf ? audioEditor.el.getBoundingClientRect().top : innerHeight) - 8,
   };
 }
 
@@ -7103,6 +7182,7 @@ let audioEl = null;             // the one audio element, see toggleAudio
 let audioNow = null;            // what it holds, or null
 let audioTimer = 0;             // repaints the progress line, only while playing
 let audioDrawn = -1;
+let audioEditOf = null;         // the card or clip open in the audio editor, as toggleAudio takes it
 let docPanelWidth = 0;          // the part of the pane it takes, in CSS pixels
 function paneWidth() {
   return splitContentWidth > 0 ? splitContentWidth : innerWidth;
@@ -9389,6 +9469,7 @@ function releaseAllImages() {
   images.clear();
   closeDocReader();
   stopAudio();
+  closeAudioEditor(true);
   documents.clear();
   imageDisplayTargets.clear();
   imageDesiredTargets.clear();
@@ -9507,6 +9588,7 @@ function resetLiveSessionToBlank() {
   closePaletteGuide();
   closeDocReader();
   stopAudio();
+  closeAudioEditor(true);
   documents.clear();
   closeImageRecordBitmaps(images);
   images.clear();
@@ -9737,6 +9819,7 @@ function isNavigatingView() {
 
 function scheduleSave(markDirty = true) {
   if (audioNow) stopAudioIfGone();
+  if (audioEditOf) closeAudioEditorIfGone();
   if (markDirty) markBoardDirty();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -13450,6 +13533,7 @@ $('#docPanelGrip').addEventListener('pointerdown', e => {
 
 const AUDIO_GONE = 'This board has the card for that audio, but not the audio itself';
 const AUDIO_PROBE_TIMEOUT_MS = 10000;
+const AUDIO_FONT = '"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
 const AUDIO_REPAINT_MS = 33;
 const CLIPBOARD_AUDIO_BYTES = 20 * 1024 * 1024;   // past this, a copied selection travels without its sounds
 
@@ -13493,7 +13577,7 @@ async function bakeAudioCover(name, secs, peaks) {
   c.height = AUDIO_CARD.h * AUDIO_CARD.scale;
   const g = c.getContext('2d');
   g.scale(AUDIO_CARD.scale, AUDIO_CARD.scale);
-  drawAudioCover(g, { name, secs, peaks, font: '"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif' });
+  drawAudioCover(g, { name, secs, peaks, font: AUDIO_FONT });
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   c.width = 0; c.height = 0;
   return registerBlob(new File([blob], name, { type: 'image/png' }), name);
@@ -13508,12 +13592,14 @@ async function storedAudioLike(bytes) {
 }
 
 /* `shot`: { gid, shotId } to attach to; otherwise the shot under `pos`, or a
-   card on the board. `after`: items this drop has already placed. */
-function addAudio(files, pos, { after = [], shot = null } = {}) {
-  return docImportQueue.run(() => addAudioImpl([...files], pos, after, shot));
+   card on the board. `after`: items this drop has already placed. `beside`: an
+   item to put the card next to, at its size; `select` false leaves the
+   selection alone. */
+function addAudio(files, pos, { after = [], shot = null, beside = null, select = true } = {}) {
+  return docImportQueue.run(() => addAudioImpl([...files], pos, after, shot, { beside, select }));
 }
 
-async function addAudioImpl(files, pos, after, shot) {
+async function addAudioImpl(files, pos, after, shot, place = {}) {
   const seq = boardOpenPersistSeq;
   const gone = () => onLanding || seq !== boardOpenPersistSeq;
   const target = shot || audioShotAt(pos);
@@ -13554,7 +13640,7 @@ async function addAudioImpl(files, pos, after, shot) {
   if (sounds.length) {
     const g = target && byId(target.gid);
     if (isStoryboard(g)) problems.push(...attachSounds(g, target.shotId, sounds));
-    else added = await addAudioCards(sounds, pos, after, gone);
+    else added = await addAudioCards(sounds, pos, after, gone, place);
     if (gone()) { hideToast(); return []; }
     // What a full shot turned away is not kept.
     const used = audioRefsOf(state.items);
@@ -13572,28 +13658,46 @@ async function addAudioImpl(files, pos, after, shot) {
   return added;
 }
 
-async function addAudioCards(sounds, pos, after, gone) {
+async function addAudioCards(sounds, pos, after, gone, { beside = null, select = true } = {}) {
   const covers = [];
   for (const s of sounds) {
     const twin = state.items.find(it => isAudioCard(it) && it.audioId === s.id && it.name === s.name && images.has(it.imgId));
     covers.push(twin?.imgId || await bakeAudioCover(s.name, s.secs, s.peaks));
   }
   if (gone()) return [];
-  const k = 1 / state.view.s;
+  const near = beside && byId(beside.id);
+  const k = isAudioCard(near) ? near.w / AUDIO_CARD.w : 1 / state.view.s;
   const w = AUDIO_CARD.w * k, h = AUDIO_CARD.h * k, step = h + 14 * k;
   const total = { w, h: h + step * (sounds.length - 1) };
   const [cx, cy] = pos || toBoard(...boardCenter());
-  const at = after.length ? snipRowPosition(bboxOf(after), total) : { x: cx - w / 2, y: cy - total.h / 2 };
+  const at = near ? freeSpotBeside(near, total, 14 * k)
+    : after.length ? snipRowPosition(bboxOf(after), total) : { x: cx - w / 2, y: cy - total.h / 2 };
   pushUndo();
   const added = sounds.map((s, i) => normalizeItem({
     id: uid(), imgId: covers[i], x: at.x, y: at.y + step * i, w, h, name: s.name, audioId: s.id, audioSecs: s.secs,
   }));
   state.items.push(...added);
   invalidateWorkspaceBBox();
-  state.sel = new Set(added.map(it => it.id));
-  resetSelectionOrder(added.map(it => it.id));
+  if (select) {
+    state.sel = new Set(added.map(it => it.id));
+    resetSelectionOrder(added.map(it => it.id));
+  }
   updateSelBar(); scheduleSave(); invalidate(); updateEmpty();
   return added;
+}
+
+/* The first open place next to an item: to its right, then in the rows below.
+   A card in a group, or a clip on a storyboard, is passed on the outside. */
+function freeSpotBeside(it, size, gap) {
+  const box = boundsOf((it.groupId && byId(it.groupId)) || it);
+  for (let row = 0; row < 40; row++) {
+    for (let col = row ? 0 : 1; col < 4; col++) {
+      const x = col ? box.x + box.w + gap + (col - 1) * (size.w + gap) : box.x;
+      const y = row ? box.y + box.h + gap + (row - 1) * (size.h + gap) : box.y;
+      if (!layout.queryRect(x, y, size.w, size.h).length) return { x, y };
+    }
+  }
+  return { x: box.x + box.w + gap, y: box.y };
 }
 
 /* ---------- on a shot ---------- */
@@ -13697,7 +13801,8 @@ function renderShotAudio(g, shot) {
   // By id: undo keeps these objects, but opening the board again makes new ones.
   const gid = g.id;
   const now = audioNow?.gid === gid && audioNow.shotId === shot.id ? audioNow.id : '';
-  const key = JSON.stringify([gid, shot.id, shot.audio || [], now, now ? audioEl.paused : 0]);
+  const edited = audioEditOf?.gid === gid && audioEditOf.shotId === shot.id ? audioEditOf.id : '';
+  const key = JSON.stringify([gid, shot.id, shot.audio || [], now, now ? audioEl.paused : 0, edited]);
   if (sbAudioEl.dataset.key === key) return;
   sbAudioEl.dataset.key = key;
   const focused = sbAudioEl.contains(document.activeElement) ? document.activeElement.dataset.act : null;
@@ -13721,12 +13826,18 @@ function renderShotAudio(g, shot) {
     time.className = 'sbe-clip-time';
     time.textContent = formatAudioTime(c.secs);
     const playing = now === c.id && !audioEl.paused;
-    const play = button('', `${playing ? 'Pause' : 'Play'} ${c.name}`, `play${i}`, () => toggleAudio({ id: c.id, name: c.name, secs: c.secs, gid, shotId: shot.id }));
+    const target = { id: c.id, name: c.name, secs: c.secs, gid, shotId: shot.id };
+    const play = button('', `${playing ? 'Pause' : 'Play'} ${c.name}`, `play${i}`, () => toggleAudio(target));
     play.className = 'sbe-clip-play';
     play.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${playing ? 'M6 4.5h4.4v15H6zM13.6 4.5H18v15h-4.4z' : 'M7 4 20 12 7 20z'}"/></svg>`;
-    row.append(play, name, time,
+    const edit = button('Edit', `Edit ${c.name}`, `edit${i}`, () => toggleAudioEditor(target));
+    edit.classList.toggle('on', edited === c.id);
+    const does = document.createElement('div');
+    does.className = 'sbe-clip-do';
+    does.append(edit,
       button('Copy', `Copy ${c.name}`, `copy${i}`, () => void copyAudioFile(c.id, c.name)),
       button('Remove', `Remove ${c.name}`, `remove${i}`, () => removeClip(byId(gid), shot.id, c.id)));
+    row.append(play, name, time, does);
     return row;
   });
   if ((shot.audio || []).length < SHOT_CLIPS_MAX) {
@@ -13763,6 +13874,7 @@ function sharedAudioElement() {
 
 function toggleAudio(target) {
   const key = audioKeyOf(target);
+  audioEditor.pause();
   if (audioNow?.key === key) {
     if (audioEl.paused) void audioEl.play().catch(() => {}); else audioEl.pause();
     return;
@@ -13889,6 +14001,150 @@ function pressAudioAt(it, sx, sy) {
   return true;
 }
 
+/* ---------- editing ---------- */
+
+/* The panel (scripts/audio-editor.mjs) knows a sound, not where it came from:
+   that is `audioEditOf`. */
+const audioEditKey = t => `${audioKeyOf(t)}#${t.id}`;
+const audioEditor = createAudioEditor({
+  host: document.body, before: $('#toast'),
+  save: (how, file) => saveAudioEdit(how, file),
+  names: () => [...documents.values()].map(d => d.name).concat(state.items.filter(isAudioCard).map(it => it.name)),
+  say: message => toast(message, { duration: 5000 }),
+  closed: () => { audioEditOf = null; syncAudioEditor(); },
+});
+
+function toggleAudioEditor(target) {
+  if (audioEditOf && audioEditor.key === audioEditKey(target)) audioEditor.close();
+  else void openAudioEditor(target);
+}
+
+async function openAudioEditor(target) {
+  const key = audioEditKey(target);
+  if (audioEditor.key === key) { audioEditor.el.focus({ preventScroll: true }); return; }
+  const doc = documents.get(target.id);
+  if (!doc) { toast(AUDIO_GONE, { duration: 5000 }); return; }
+  const name = audioFileName(target.name || doc.name, doc.type);
+  const problem = editProblem(name, doc.blob.size, target.secs);
+  if (problem) { toast(problem, { duration: 7000 }); return; }
+  stopAudio();
+  exitCropMode();
+  finishNoteEdit();
+  closePaletteGuide();
+  hideToast();
+  audioEditor.begin({ key, name });
+  audioEditOf = target;
+  syncAudioEditor();
+  let buffer = null;
+  try { buffer = await decodeForEditing(await doc.blob.arrayBuffer()); } catch { /* said below */ }
+  // Closed, or opened for another sound, while this one was being read.
+  if (audioEditor.key !== key) return;
+  const tooLong = buffer && editProblem(name, doc.blob.size, buffer.duration);
+  if (!buffer || tooLong) {
+    audioEditor.close();
+    toast(tooLong || `RefBoard can't edit ${name}, because it can't play it`, { duration: 7000 });
+    return;
+  }
+  audioEditor.ready({ key, buffer });
+  keepAboveAudioEditor(target);
+}
+
+/* Uncompressed, at the file's own rate, and in stereo at most: what is saved
+   from it is then no different from what came in. */
+async function decodeForEditing(bytes) {
+  const rate = sampleRateOf(new Uint8Array(bytes));
+  const buffer = await new OfflineAudioContext(1, 1, rate).decodeAudioData(bytes);
+  if (buffer.numberOfChannels <= 2) return buffer;
+  const mix = new OfflineAudioContext(2, buffer.length, rate);
+  const source = mix.createBufferSource();
+  source.buffer = buffer;
+  source.connect(mix.destination);
+  source.start();
+  return mix.startRendering();
+}
+
+function syncAudioEditor() {
+  document.body.classList.toggle('audio-edit-open', !!audioEditOf);
+  if (audioEditOf) document.documentElement.style.setProperty('--ae-clear', `${innerHeight - audioEditor.el.getBoundingClientRect().top}px`);
+  syncAudioBar();
+  const g = activeStoryboard();
+  const shot = isStoryboard(g) ? shotOf(g, sbActive.shotId) : null;
+  if (shot) renderShotAudio(g, shot);
+  invalidate();
+}
+
+/* The panel lies over the foot of the board: lift the card clear of it, and of
+   the notices that show just above it. */
+function keepAboveAudioEditor(target) {
+  const it = target.itemId && byId(target.itemId);
+  if (!it) return;
+  const b = boundsOf(it), r = boardRect();
+  const top = r.top + b.y * state.view.s + state.view.ty, bottom = top + b.h * state.view.s;
+  const edge = audioEditor.el.getBoundingClientRect().top - 60;
+  const room = top - ($('#selbar').getBoundingClientRect().bottom + 12);
+  if (bottom > edge && room > 0) panView(0, -Math.min(bottom - edge, room));
+}
+
+/* `forget`: the board is going, and the edits waiting in the panel with it. */
+function closeAudioEditor(forget = false) {
+  audioEditor.close();
+  if (forget) audioEditor.forgetAll();
+}
+
+const clipAt = t => (isStoryboard(byId(t.gid)) ? (shotOf(byId(t.gid), t.shotId)?.audio || []).find(c => c.id === t.id) : null) || null;
+const cardAt = t => { const it = t.itemId && byId(t.itemId); return it?.audioId === t.id ? it : null; };
+
+/* Called on every change to the board while the panel is open. */
+function closeAudioEditorIfGone() {
+  if (!(audioEditOf.itemId ? cardAt(audioEditOf) : clipAt(audioEditOf))) audioEditor.close();
+}
+
+/** Keeps what the panel made. Answers true when it is on the board. */
+async function saveAudioEdit(how, { name, buffer }) {
+  const target = audioEditOf;
+  if (!target) return false;
+  const file = new File([buffer], name, { type: 'audio/wav' });
+  if (how === 'replace') return docImportQueue.run(() => replaceAudio(target, file));
+  const g = target.gid && byId(target.gid);
+  const shot = g && !g.locked && (shotOf(g, target.shotId)?.audio || []).length < SHOT_CLIPS_MAX ? { gid: g.id, shotId: target.shotId } : null;
+  // An extract leaves the panel open, so the selection under it stays too.
+  const added = await addAudio([file], null, { shot, beside: g || byId(target.itemId), select: how === 'new' });
+  return shot ? !!shotOf(byId(shot.gid), shot.shotId)?.audio?.some(c => c.name === name) : added.length > 0;
+}
+
+/* Swaps the sound of one card or one clip. The old one stays in `documents`, as
+   a deleted one does, so undo finds it; the next save leaves it out. */
+async function replaceAudio(target, file) {
+  const seq = boardOpenPersistSeq;
+  const { name } = file;
+  const problem = audioSizeProblem(file.size, name) || (await storageShortfall(file.size) ? `Not enough local storage for ${name}` : '');
+  if (problem) { toast(problem, { duration: 7000 }); return false; }
+  const doc = { id: uid(), blob: new Blob([file], { type: 'audio/wav' }), type: 'audio/wav', name };
+  const { secs } = await probeAudio(doc.blob);
+  let imgId = null;
+  if (target.itemId) {
+    const peaks = shouldDrawWave(file.size, secs) ? (await audioPeaks(await doc.blob.arrayBuffer())).peaks : evenPeaks();
+    imgId = await bakeAudioCover(name, secs, peaks);
+  }
+  const there = () => !onLanding && seq === boardOpenPersistSeq && (target.itemId ? cardAt(target) : clipAt(target));
+  if (!there()) return false;
+  const g = target.gid && byId(target.gid);
+  if (g?.locked) { toast('Storyboard is locked'); return false; }
+  documents.set(doc.id, doc);
+  if (db) await dbPut('blobs', doc.id, doc.blob);
+  const old = there();
+  if (!old) return false;
+  if (g) editStoryboard(g, () => { Object.assign(clipAt(target), { id: doc.id, name, secs }); });
+  else {
+    pushUndo();
+    Object.assign(old, { audioId: doc.id, audioSecs: secs, name, imgId });
+    demoteUnreferencedImages();
+    scheduleSave(); updateSelBar(); invalidate();
+  }
+  toast(`Replaced with ${name}`, { duration: 6000, actionLabel: 'Undo', onAction: () => { hideToast(); void undo(); } });
+  return true;
+}
+
 /* ---------- the selected card ---------- */
 
 function selectedAudioCard() {
@@ -13905,7 +14161,11 @@ function syncAudioBar() {
   b.classList.toggle('playing', on);
   b.setAttribute('aria-label', on ? 'Pause' : 'Play');
   b.querySelector('span').textContent = on ? 'Pause' : 'Play';
+  const editing = audioEditOf?.itemId === it.id;
+  $('#sAudioEdit').classList.toggle('on', editing);
+  $('#sAudioEdit').setAttribute('aria-pressed', String(editing));
 }
+$('#sAudioEdit').addEventListener('click', () => { const it = selectedAudioCard(); if (it) toggleAudioEditor(audioTargetOfCard(it)); });
 $('#sAudioPlay').addEventListener('click', () => { const it = selectedAudioCard(); if (it) toggleAudio(audioTargetOfCard(it)); });
 $('#sAudioCopy').addEventListener('click', () => { const it = selectedAudioCard(); if (it) void copyAudioFile(it.audioId, it.name); });
 
@@ -17056,6 +17316,7 @@ async function transitionToBoard(opts = {}) {
 async function transitionToLanding() {
   closeDocReader();
   stopAudio();
+  closeAudioEditor();
   closeCompare();
   closePaletteGuide();
   closeStoryboardShot();
@@ -23499,7 +23760,7 @@ function showMenu(x, y, hitItem) {
     entries.push({ cat: selBoard ? 'Storyboard' : 'Selection' });
     const only = sel === 1 ? selItems[0] : null;
     const sound = isAudioCard(only) ? only : null;
-    if (sound) entries.push({ l: isAudioOn() && audioNow.itemId === sound.id ? 'Pause' : 'Play', f: () => toggleAudio(audioTargetOfCard(sound)) });
+    if (sound) entries.push({ l: isAudioOn() && audioNow.itemId === sound.id ? 'Pause' : 'Play', f: () => toggleAudio(audioTargetOfCard(sound)) }, { l: 'Edit audio', f: () => void openAudioEditor(audioTargetOfCard(sound)) });
     if (only && isDocCard(only)) entries.push({ l: 'Open document', f: () => void openDocReader(only) });
     else if (only?.clipDocId && documents.has(only.clipDocId)) {
       entries.push({ l: 'Show in document', f: () => void openDocById(only.clipDocId, only.clipAt) });
@@ -25962,6 +26223,7 @@ function applyTheme(name) {
   ACC = cs.getPropertyValue('--acc').trim() || ACC;
   sbTheme = { surface: cs.getPropertyValue('--surface-1').trim(), txt: cs.getPropertyValue('--txt').trim(), mut: cs.getPropertyValue('--mut').trim() };
   docReader?.post({ type: 'theme', theme: docReaderTheme() });
+  audioEditor.theme({ ...sbTheme, acc: ACC, dim: cs.getPropertyValue('--dim').trim(), font: AUDIO_FONT });
   try { localStorage.setItem('refboard.theme', theme); } catch (e) {}
   if (!applyingRemoteSettings) publishSharedSettings();
   document.querySelectorAll('.theme-swatch').forEach(x => {
@@ -27574,6 +27836,7 @@ window.RefBoard = {
   get audioElForTest() { return sharedAudioElement(); },
   audioStateForTest: () => audioNow && { ...audioNow, paused: audioEl.paused, time: audioEl.currentTime, timer: !!audioTimer },
   copyAudioFile,
+  audioEditor,
   // Document hooks.
   addFiles,
   documents,

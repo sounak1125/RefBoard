@@ -477,7 +477,7 @@ export function coverSlack(base, iw, ih, aspect) {
 
 /* ---------------- drawing and export ---------------- */
 
-const mixHex = (a, b, t) => {
+export const mixHex = (a, b, t) => {
   const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const [x, y] = [p(a), p(b)];
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
